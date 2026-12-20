@@ -6,6 +6,14 @@ For the technical version with versions, file paths, and links, see CHANGELOG.md
 
 ---
 
+## Read longer titles at a glance — December 2026
+
+**Fixed**
+
+- Long task and milestone names now wrap into view as the board finishes loading. A teammate’s edit can also add a line without hiding the end of the title.
+
+---
+
 ## Open an up-to-date board anywhere — December 2026
 
 **Added**
