@@ -9,6 +9,12 @@ user-invocable: false
 
 Use the [agent interface](../tasks-start/references/agents.md) for revision-checked edits alongside the human operator.
 
+Start with `node .tasks/board-server.mjs agent brief ID` for a known task, or omit the ID
+for up to eight open items. Reuse a task or create one for a quick edit. Leave a short
+comment when useful. After verifying, `agent finish ID --by NAME --text RESULT` saves
+the outcome and closes the task. Use Review for a decision. Skip check-ins, detailed plans
+and milestones for routine edits. For substantial parallel work, start a `checkin` on the
+task and report meaningful changes. Host activity updates presence without extra prompts.
 
 Tasks live in **`.tasks/TASKS.md`** — a plain-markdown file both the agent and the user (and
 the dashboard) read and write. The dashboard board/list views read and write this exact
@@ -16,7 +22,7 @@ file and auto-save.
 
 ## File location
 
-Use the selected project's `.tasks/TASKS.md`. From a nested directory, resolve the
+Use the selected project’s `.tasks/TASKS.md`. In linked Git worktrees, use the local client to access the primary checkout’s board. Keep branch snapshots intact. From a nested directory, resolve the
 existing board through `tasks-boards` before creating another one. If no board exists,
 use tasks-start; if only its task index is missing, use [the file-format template](references/formats.md).
 In a session with only uploaded files, follow [ChatGPT handoffs](references/chatgpt.md)
@@ -111,8 +117,8 @@ entry alone does not send a notification; state that distinction when it affects
    invocation, raw result/pointer, interpretation, limitation, and status. The task's terminal
    claim is the weakest mandatory row.
 
-Only then flip `[ ]`→`[x]`, append `(done YYYY-MM-DD)`, move to Completed, and append a closing
-`## Activity` line to its detail file noting what landed.
+Save the result and close with `finish`. If the result is already recorded, use `complete ID`.
+The result is the closing note. Avoid duplicating it in Activity.
 If the contract, checklist, evidence, or subtasks must change later, reopen the task first;
 never edit a completed task into a state its existing completion receipt no longer proves.
 
@@ -157,7 +163,7 @@ overdue / due-today, then decide what to drop, defer, or delegate) rather than j
 the list. For breaking a fuzzy task into a demoable next step, use the `iterative-plan` skill
 if installed; otherwise break it into a small, concretely demoable next action yourself.
 
-## Multi-operator boards (tracked mode)
+## Separate clones and computers (tracked mode)
 
 When the board is **git-tracked** (see `/tasks-start`'s git choice), several operators and
 agents share one `TASKS.md`, `MILESTONES.md`, and detail tree. This is **async**

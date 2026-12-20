@@ -60,7 +60,7 @@ Create the `.tasks/` folder if needed, then populate or repair it:
     is not gitignored, and therefore survives dashboard upgrades and works when
     `dashboard.html` is opened directly with `file://`.
 - **Board application bundle (upgrade-only)** — the bundle is
-  `dashboard.html`, `dashboard.css`, `board-server.mjs`, `board-hooks.mjs`, `board-agent.mjs`, `board-records.js`, and
+  `dashboard.html`, `dashboard.css`, `workspace.js`, `board-project.mjs`, `board-server.mjs`, `board-hooks.mjs`, `board-agent.mjs`, `board-records.js`, and
   `board-version.json` from `<assets-dir>`; copy them into `.tasks/`, renaming only
   `board-version.json` to `.board-version.json`. The `.mjs` is the
   zero-dependency Node server that serves the dashboard on localhost and live-syncs the
@@ -90,6 +90,7 @@ Create the `.tasks/` folder if needed, then populate or repair it:
   .task-detail-tombstones/
   .board-server.json
   .board-nudge.json
+  .board-local.json
   .board-server.log
   vendor/
   node_modules/
@@ -100,7 +101,7 @@ Create the `.tasks/` folder if needed, then populate or repair it:
   *.tmp
   ```
 
-  Reconcile this scoped file on upgrades. Deliberately **not** ignored: `dashboard.html`, `dashboard.css`, `board-server.mjs`, `board-hooks.mjs`, `board-config.js`, and
+  Reconcile this scoped file on upgrades. Deliberately **not** ignored: `dashboard.html`, `dashboard.css`, `workspace.js`, `board-project.mjs`, `board-server.mjs`, `board-hooks.mjs`, `board-config.js`, and
   `.board-version.json` — on a tracked board they're committed so collaborators who clone get
   the project-named, version-identifiable board source. Display assets in `vendor/` are
   local: run `/tasks-start` once after cloning to provision the supplied fonts and scripts,
@@ -157,3 +158,12 @@ in config records a location. Native hook setup remains opt-in for each host.
 Before running `install`, follow the normative [Global Node
 bootstrap](board-server.md#global-node-bootstrap): detect Node, obtain authority for
 machine-wide installs, record successful provisioning, and use its guarded static fallback.
+
+## Linked worktrees
+
+Run the helper at each Git worktree root. `project` is the caller, `sharedFrom` the primary
+checkout and `board` the primary task folder. Hooks and the command bundle live in the
+caller. Records and the verified server stay in the primary checkout. A conflicting
+`preservedSnapshot` is left intact for manual reconciliation. Stop older independent
+servers before upgrading linked worktrees. Separate clones and nested boards keep
+separate roots. Project options and presence are in the ignored `.board-local.json`.

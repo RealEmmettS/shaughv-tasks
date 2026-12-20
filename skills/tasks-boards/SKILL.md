@@ -23,6 +23,14 @@ The one rule that prevents every cross-board accident:
 The default port is 4317, but it belongs to whoever bound it first. Every other board takes
 the next free port. A board's real port lives in **its own** `.tasks/.board-server.json`.
 
+## Linked Git worktrees
+
+Run setup in the checkout that is open. When `sharedFrom` is returned, the canonical
+board root and server state are in that primary checkout. Verify the ping against the
+returned `board`. Use `node .tasks/board-server.mjs status` or `ensure` from the linked
+checkout. Direct edits to old snapshots there do not reach the live board. Stopping the
+server affects all linked checkouts. Separate clones retain independent identities.
+
 ## Finding YOUR board
 
 1. **Resolve the `.tasks/` folder first** — from the repo you are actually working in:
@@ -40,7 +48,7 @@ that scrolled by — re-read the state file every time it matters.
 
 ## Verifying you're talking to the right board
 
-`GET http://localhost:<port>/api/ping` returns the board's identity, including the
+`GET http://127.0.0.1:<port>/api/ping` returns the board's identity, including the
 **absolute path of the `.tasks/` folder it serves** (its root). Before editing through a
 board API — and any time behavior seems off — confirm that root is the `.tasks/` you mean.
 

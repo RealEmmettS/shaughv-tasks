@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 A plain-English companion lives at [HUMAN_CHANGELOG.md](./HUMAN_CHANGELOG.md) and is kept in lockstep with this file — see the changelog rule in [CLAUDE.md](./CLAUDE.md).
 
+## [1.7.0] — 2026-12-20
+
+### Added
+
+- Overview, Tasks and Agents share the project shell with Memory. The starting view is a local preference. Overview links reviews, blockers, recorded checks, results and worktree changes to their sources.
+- Linked Git worktrees resolve one primary board. The local monitor reports overlaps, deduplicates notices per session and uses existing GitHub CLI access for matching PRs, Actions and deployments.
+- The agent client supports `brief [ID]`, `finish`, `checkin`, `checkout` and `--session`. Matching host events update presence independently from authored updates.
+
+### Improved
+
+- The responsive board puts filters beside the layout controls. Milestones stay out of the way until used. Handoffs default to a short summary and Shift-click copies full notes.
+- Setup and operator instructions cover quick edits, verified closure, optional check-ins and preserving independent worktree records.
+
+### Fixed
+
+- The server checks missing and unfinished prerequisites at completion and avoids mistaking a milestone save for a concurrent edit.
+
+### Behind the scenes
+
+- The PowerShell package builder validates the exact destination and supports native macOS and Linux paths alongside Windows.
+
 ## [1.6.0] — 2026-11-25
 
 ### Added

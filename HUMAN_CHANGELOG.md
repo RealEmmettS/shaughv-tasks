@@ -6,6 +6,29 @@ For the technical version with versions, file paths, and links, see CHANGELOG.md
 
 ---
 
+## See where work stands — December 2026
+
+**Added**
+
+- Overview brings decisions, blocked tasks, recent results and project checks together. Choose whether to start there, on your tasks or with your agents.
+- Agents working in linked copies of a project share one board. If two copies change the same file, each agent gets a heads-up.
+- Follow longer jobs through check-ins. When your coding tool reports activity, you can see when it last saw the agent.
+
+**Improved**
+
+- A small edit can stay on one task. Your agent can save what it verified and close the task in one step.
+- More tasks fit near the top of the screen. Milestones appear only when you use them. Copy a brief handoff or take the full notes with you.
+
+**Fixed**
+
+- A task stays open if something it depends on is missing or unfinished. Saving your own milestone no longer triggers a warning about another editor.
+
+**Behind the scenes**
+
+- We can now build and check the same downloads on Mac, Linux and Windows.
+
+---
+
 ## Open a board from your project chat — November 2026
 
 **Added**

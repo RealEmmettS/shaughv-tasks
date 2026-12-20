@@ -27,7 +27,16 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const TASKS_DIR = path.dirname(fileURLToPath(import.meta.url));
+import { primaryProject, localActivity, sessionInfo } from './board-project.mjs';
+
+const BUNDLE_DIR = path.dirname(fileURLToPath(import.meta.url));
+const CHECKOUT = path.dirname(BUNDLE_DIR);
+const TASKS_DIR = path.basename(BUNDLE_DIR) === '.tasks'
+  ? path.join(primaryProject(CHECKOUT), '.tasks') : BUNDLE_DIR;
+if (BUNDLE_DIR !== TASKS_DIR && !fs.existsSync(path.join(TASKS_DIR,'TASKS.md'))) {
+  console.error('Shared task board unavailable. Run setup in this checkout to reconnect.');
+  process.exit(1);
+}
 const TASKS_MD = path.join(TASKS_DIR, 'TASKS.md');
 const MILESTONES_MD = path.join(TASKS_DIR, 'MILESTONES.md');
 const CLAUDE_MD = path.join(TASKS_DIR, 'CLAUDE.md');
@@ -187,7 +196,7 @@ function completionBlocker(board, id, detail) {
   const row = lines.findIndex(line => line.startsWith('- [') && line.trimEnd().endsWith('#' + id));
   if (row < 0) return 'Create the open task before completing it.';
   const needs = lines[row].match(/\(needs\s+([^)]+)\)/i)?.[1].match(/[0-9a-z]{2,}/gi) || [];
-  if (needs.some(key => states.get(key.toLowerCase()) === 'open')) return 'Finish the prerequisites first.';
+  if (needs.some(key => states.get(key.toLowerCase()) !== 'checked')) return 'Finish the prerequisites first.';
   for (const line of lines.slice(row + 1)) {
     if (/^(?:## |-[ \t])/.test(line)) break;
     if (/^\s+-\s+\[ \]/.test(line)) return 'Finish all open subtasks first.';
@@ -409,7 +418,8 @@ async function serve({ open = false, port: requested } = {}) {
       if (req.method === 'DELETE') await unlinkOptional(target);
       else writeFileAtomic(target, Buffer.from(body));
       const updated = await headers(body);
-      markSelfWrite(kind, String(req.headers['x-board-client'] || ''), updated['X-Board-Mtime']);
+      markSelfWrite(kind, String(req.headers['x-board-client'] || ''), kind==='milestones' && !boardIndex
+        ? await fileMtimeMs(MILESTONES_MD) : updated['X-Board-Mtime']);
       return send(res, 200, 'application/json', JSON.stringify({ ok: true, revision: updated[revisionHeader] }), updated);
     };
     return withTaskDetailWriteLock(target, () => boardIndex ? withTasksWriteLock(mutate) : mutate());
@@ -437,6 +447,30 @@ async function serve({ open = false, port: requested } = {}) {
     return out;
   }
 
+  const activity = localActivity(TASKS_DIR, broadcast, writeFileAtomic);
+  let snapshots=new Map();
+  async function highlights() {
+    const files=await fsp.readdir(TASK_DETAIL_DIR,{withFileTypes:true}).catch(()=>[]);
+    const records=[];
+    for (const item of files) {
+      if (!item.isFile() || !/^[0-9a-z]{2,8}\.md$/.test(item.name)) continue;
+      const file=path.join(TASK_DETAIL_DIR,item.name);
+      records.push({file,id:item.name.slice(0,-3),mtime:await fileMtimeMs(file)});
+    }
+    const latest=records.sort((a,b)=>b.mtime-a.mtime).slice(0,30);
+    const next=new Map(), checks={}, updates=[];
+    await Promise.all(latest.map(async ({id,file,mtime})=>{
+      const prior=snapshots.get(id);
+      const record=prior && prior.mtime===mtime ? prior :
+        {mtime,...globalThis.ShaughvTaskRecords.compact(await readOptionalUtf8(file))};
+      next.set(id,record);
+      if(record.checks) checks[id]={total:record.checks,open:record.open};
+      updates.push(...record.updates.map(e=>({...e,id})));
+    }));
+    snapshots=next;
+    return {recent:updates.sort((a,b)=>b.at-a.at).slice(0,16),checks};
+  }
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, `http://127.0.0.1:${port}`);
@@ -454,11 +488,25 @@ async function serve({ open = false, port: requested } = {}) {
         }));
       }
 
+      if (['/api/project','/api/activity','/api/notice'].includes(pathname)) {
+        if (expectedBoardId !== identity.boardId || req.headers.host !== '127.0.0.1:' + port)
+          return send(res,403,'text/plain','Verify the local board first.');
+        const reply = value => send(res,200,'application/json',JSON.stringify(value));
+        if (req.method==='GET' && pathname==='/api/project') {
+          const [project,notes]=await Promise.all([activity.get(),highlights()]);
+          return reply({...project,...notes});
+        }
+        if (req.method!=='POST') return send(res,405,'text/plain','Unsupported method');
+        const input=JSON.parse(await readBody(req));
+        if (pathname==='/api/notice') return reply(await activity.notice(input));
+        return reply(activity.update(input));
+      }
+
       if (pathname === '/api/ping') {
         // Identity, not just liveness: multiple boards can share one machine, and a port can be
         // inherited by another repo's board. Clients must match `root` before trusting this server.
         return send(res, 200, 'application/json', JSON.stringify({
-          ok: PING_TOKEN, ...identity, pid: process.pid, port,
+          ok: PING_TOKEN, ...identity, pid: process.pid, port, home: activity.home,
         }));
       }
 
@@ -467,8 +515,8 @@ async function serve({ open = false, port: requested } = {}) {
         return send(res, 200, 'text/html; charset=utf-8', html);
       }
 
-      if (pathname === '/board-records.js' && req.method === 'GET') {
-        return send(res, 200, 'text/javascript; charset=utf-8', await fsp.readFile(path.join(TASKS_DIR, 'board-records.js')));
+      if (['/board-records.js','/workspace.js'].includes(pathname) && req.method === 'GET') {
+        return send(res, 200, 'text/javascript; charset=utf-8', await fsp.readFile(path.join(TASKS_DIR, pathname.slice(1))));
       }
       if (pathname === '/dashboard.css' && req.method === 'GET') {
         const css = await fsp.readFile(path.join(TASKS_DIR, 'dashboard.css'), 'utf8');
@@ -547,7 +595,7 @@ async function serve({ open = false, port: requested } = {}) {
             for (const line of activeRows(body)) {
               const id = line.match(/#([a-z0-9]{2,8})\s*$/)?.[1];
               const needs = line.match(/\(needs\s+([^)]+)\)/i)?.[1].match(/[0-9a-z]{2,}/gi) || [];
-              if (id && !priorActive.has(id) && needs.some(key => nextStates.get(key.toLowerCase()) === 'open')) {
+              if (id && !priorActive.has(id) && needs.some(key => nextStates.get(key.toLowerCase()) !== 'checked')) {
                 return send(res, 422, 'application/json', JSON.stringify({error:'Finish prerequisites before moving into Active.'}));
               }
             }
@@ -850,17 +898,18 @@ async function serve({ open = false, port: requested } = {}) {
   // Watch for external edits (e.g. an agent editing TASKS.md) and push to the browser.
   // Debounced; suppress the echo of our own POST writes.
   const onChange = (kind, revision = 0) => {
-    const selfWrite = lastSelfWrite.get(kind);
+    let selfWrite = lastSelfWrite.get(kind);
     let observedRevision = Number(revision) || 0;
-    if (!observedRevision && (kind === 'tasks' || kind === 'milestones')) {
+    if (!observedRevision && (kind === 'tasks' || kind === 'milestones') && !revision) {
       const target = kind === 'tasks' ? TASKS_MD : MILESTONES_MD;
       try { observedRevision = fs.statSync(target).mtimeMs; } catch { /* file may be between renames */ }
     }
     if (selfWrite && observedRevision && selfWrite.revision) {
-      if (String(observedRevision) === String(selfWrite.revision)) {
+      if (Math.floor(observedRevision) === Math.floor(selfWrite.revision)) {
         return; // this exact file revision was already broadcast manually
       }
       lastSelfWrite.delete(kind); // a genuinely newer external revision
+      selfWrite = null;
     }
     if (selfWrite && Date.now() - selfWrite.at < 800) return; // immediate recursive-watch echo
     clearTimeout(watcherDebounce.get(kind));
@@ -885,7 +934,8 @@ async function serve({ open = false, port: requested } = {}) {
         n === 'vendor' || n.startsWith('vendor' + path.sep) ||
         n === 'node_modules' || n.startsWith('node_modules' + path.sep)) return;
     if (n === 'TASKS.md') return onChange('tasks');
-    if (n === 'MILESTONES.md' || n === 'milestones' || n.startsWith('milestones' + path.sep)) return onChange('milestones');
+    if (n === 'MILESTONES.md') return onChange('milestones');
+    if (n === 'milestones' || n.startsWith('milestones' + path.sep)) return onChange('milestones','detail');
     if (n === 'tasks' || n.startsWith('tasks' + path.sep)) return onChange('detail');
     if (n === 'config.json' || n === 'board-config.js') return onChange('config');
     onChange('memory');
@@ -915,10 +965,11 @@ async function ensure({ open = false } = {}) {
   const port = await findFreePort(DEFAULT_PORT);
   let out = 'ignore', err = 'ignore';
   try { const fd = fs.openSync(LOG_FILE, 'a'); out = fd; err = fd; } catch { /* */ }
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', '--port', String(port)], {
+  const child = spawn(process.execPath, [path.join(TASKS_DIR,'board-server.mjs'), 'serve', '--port', String(port)], {
     detached: true,
     windowsHide: true,
     stdio: ['ignore', out, err],
+    cwd: path.dirname(TASKS_DIR),
   });
   child.unref();
   // Wait briefly for it to come up so callers learn the real port and can open it.
@@ -938,22 +989,21 @@ async function ensure({ open = false } = {}) {
 // per-type cooldown — so a `git commit` nudge never suppresses a later `git push`),
 // or null when this event shouldn't nudge (e.g. a Bash command that isn't commit/push).
 function reminderFor(event, hookInput, url) {
-  const tail = ` — the live board at ${url} (.tasks/TASKS.md).`;
   switch (event) {
     case 'SessionStart':
-      return { key: 'session', text: `[task board] This repo uses a live SHAUGHV task board${tail} Keep .tasks/TASKS.md current as work starts, finishes, or changes. Use indented checkbox subtasks for small board-visible steps. For each Active task, keep .tasks/tasks/<id>.md as a compact continuation packet: objective/acceptance and scope; verified state with exact evidence pointers; unresolved Verification; conditional Evidence and Attempts; decisions and failed-route re-entry conditions; Status; exact next action; and concise Activity. Keep raw logs/history at stable paths instead of pasting exhaustive context. Missing required evidence stays open—it is not an agent waiver.` };
+      return { key: 'session', text: `[task board] ${url} · node .tasks/board-server.mjs agent brief [ID]. Track edits on a task. For longer work use checkin ID --by NAME --text UPDATE. Use finish ID --by NAME --text RESULT after verifying.` };
     case 'PostToolUse': {
       const cmd = (hookInput?.tool_input?.command || '').toString();
-      if (/\bgit\s+push\b/.test(cmd)) return { key: 'push', text: `[task board] You just pushed. Make sure .tasks/TASKS.md reflects what landed — check off completed items and add any follow-ups — so the operator's board stays accurate.` };
-      if (/\bgit\s+commit\b/.test(cmd)) return { key: 'commit', text: `[task board] You just committed. Update .tasks/TASKS.md to match (mark finished work done, add newly-surfaced tasks) so the operator can see progress.` };
+      if (/\bgit\s+push\b/.test(cmd)) return { key: 'push', text: `[task board] Update the task if the push changed its outcome.` };
+      if (/\bgit\s+commit\b/.test(cmd)) return { key: 'commit', text: `[task board] Record verified results once. Close finished tasks.` };
       return null;
     }
     case 'ExitPlanMode':
-      return { key: 'plan', text: `[task board] A plan was just approved. Capture its stable dependency skeleton in .tasks/TASKS.md, but put only the current bounded window in Active, with its predicted observation and redirect condition; later steps stay coarse in To-Do or Backlog.` };
+      return { key: 'plan', text: `[task board] Track the next useful slice of the plan on the board.` };
     case 'SubagentStart':
-      return { key: 'subagent-start', text: `[task board] A subagent is starting. If it changes the plan or completes work, make sure .tasks/TASKS.md reflects it so the operator keeps visibility.` };
+      return { key: 'subagent-start', text: `[task board] Share the task ID with the agent. Check in for parallel work.` };
     case 'SubagentStop':
-      return { key: 'subagent-stop', text: `[task board] A subagent just finished. Ingest its artifacts, evidence, terminal state, failed routes, and next action before updating .tasks/TASKS.md; do not mark work complete from the subagent's closing prose alone.` };
+      return { key: 'subagent-stop', text: `[task board] Verify the result before closing its task.` };
     default:
       return { key: 'generic', text: `[task board] Keep .tasks/TASKS.md current so the operator has full visibility.` };
   }
@@ -989,13 +1039,25 @@ async function hook(event) {
   if (!fs.existsSync(DASHBOARD)) { process.exit(0); }
 
   const input = await readStdin();
+  // Send only an opaque session key, never tool arguments or a transcript.
+  const session = input?.session_id || process.env.CODEX_THREAD_ID || process.env.CLAUDE_CODE_SESSION_ID;
+  if (session && event==='PostToolUse') {
+    try {
+      const running=readJsonSafe(STATE_FILE);
+      if (running?.port) await fetch('http://127.0.0.1:'+running.port+'/api/activity',{
+        method:'POST', redirect:'error', signal:AbortSignal.timeout(300),
+        headers:{'X-Expected-Board-Id':boardIdentity().boardId,'Content-Type':'application/json'},
+        body:JSON.stringify({action:'seen',...sessionInfo(CHECKOUT,session)}),
+      });
+    } catch { /* hooks remain optional */ }
+  }
 
   // A PostToolUse on the ExitPlanMode tool is the "plan approved" moment.
   let ev = event;
   if (process.env.SHAUGHV_TASKS_HOOK_HOST !== 'codex' && event === 'PostToolUse' && input?.tool_name === 'ExitPlanMode') ev = 'ExitPlanMode';
 
   // Decide the reminder FIRST (using a placeholder URL) — a non-commit/push Bash
-  // command returns null and we exit without even touching the server or cooldown.
+  // command returns null after optional presence, without triggering startup or a nudge.
   const placeholder = `http://127.0.0.1:${DEFAULT_PORT}/`;
   const reminder = reminderFor(ev, input, placeholder);
   if (!reminder) process.exit(0);
@@ -1004,7 +1066,10 @@ async function hook(event) {
   // then point the reminder at the real URL (the port may differ from the default).
   let url = placeholder;
   try { url = await ensure({ open: false }); } catch { /* board optional; still nudge */ }
-  const text = reminder.text.split(placeholder).join(url);
+  let text = reminder.text.split(placeholder).join(url);
+  if (event==='SessionStart' && session && ![process.env.CODEX_THREAD_ID,process.env.CLAUDE_CODE_SESSION_ID].includes(session)
+      && /^[a-zA-Z0-9_-]{1,100}$/.test(session))
+    text += ' Use --session '+session+' for your updates.';
 
   if (!nudgeAllowed(reminder.key)) process.exit(0);
 
@@ -1401,7 +1466,7 @@ switch (cmd) {
   case 'agent': {
     try {
       const { agent } = await import('./board-agent.mjs');
-      const result = await agent(argv.slice(1), async () => ({ url: await ensure(), boardId: boardIdentity().boardId }));
+      const result = await agent(argv.slice(1), async () => ({ url: await ensure(), boardId: boardIdentity().boardId }), CHECKOUT);
       console.log(JSON.stringify(result));
     } catch (e) { console.error(e.message); process.exitCode = 1; }
     break;

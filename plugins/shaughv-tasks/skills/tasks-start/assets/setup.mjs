@@ -8,11 +8,14 @@ import crypto from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { primaryProject } from './board-project.mjs';
 import { installProjectHooks } from './project-hooks.mjs';
 
 const assets = path.dirname(fileURLToPath(import.meta.url));
 const files = [
   'dashboard.html',
+  'workspace.js',
+  'board-project.mjs',
   'dashboard.css',
   'board-server.mjs',
   'board-hooks.mjs',
@@ -31,7 +34,9 @@ const { values } = parseArgs({
   },
 });
 if (values.help) {
-  console.log('node setup.mjs [--project PATH] [--title NAME] [--local | --tracked] [--hooks codex|claude] [--repair]');
+  console.log(
+    'node setup.mjs [--project PATH] [--title NAME] [--local | --tracked] [--hooks codex|claude] [--repair]',
+  );
   process.exit(0);
 }
 function optional(file) {
@@ -75,13 +80,30 @@ function versionOrder(a, b) {
 async function setup() {
   if (values.local && values.tracked) throw Error('Choose either --local or --tracked.');
   const host = values.hooks === 'claude-code' ? 'claude' : values.hooks;
-  if (host !== undefined && !['codex', 'claude'].includes(host)) throw Error('Choose --hooks codex or --hooks claude.');
+  if (host !== undefined && !['codex', 'claude'].includes(host))
+    throw Error('Choose --hooks codex or --hooks claude.');
   const start = fs.realpathSync(values.project || '.');
   const repo = git(start, 'rev-parse', '--show-toplevel');
   const boundary = repo.status === 0 ? fs.realpathSync(repo.stdout.trim()) : start;
   let project = start;
   while (!fs.existsSync(path.join(project, '.tasks')) && project !== boundary) project = path.dirname(project);
+  const checkout = project;
+  if (project === boundary && repo.status === 0) project = primaryProject(project);
   const board = path.join(project, '.tasks');
+  const linked = checkout !== project;
+  const localDir = path.join(checkout, '.tasks');
+  if (
+    linked &&
+    fs.existsSync(path.join(localDir, '.board-server.json')) &&
+    !fs.existsSync(path.join(localDir, 'board-project.mjs'))
+  )
+    throw Error(
+      'Stop the older checkout board before reconnecting. Its existing records will stay in this checkout.',
+    );
+  const separateRecords =
+    linked &&
+    fs.existsSync(path.join(localDir, 'TASKS.md')) &&
+    optional(path.join(localDir, 'TASKS.md')) !== optional(path.join(board, 'TASKS.md'));
   const sourceVersion = json(path.join(assets, 'board-version.json')).pluginVersion;
   const lock = net.createServer();
   const key = crypto
@@ -95,10 +117,29 @@ async function setup() {
       : process.platform === 'win32'
         ? '\\\\.\\pipe\\shaughv-setup-' + key
         : path.join(os.tmpdir(), 'shaughv-setup-' + key + '.sock');
-  await new Promise((resolve, reject) => {
-    lock.once('error', reject);
-    lock.listen(socket, resolve);
-  });
+  // Two worktrees can be opened together. Serialize the short install in the shared root.
+  const deadline = Date.now() + 12000;
+  for (;;) {
+    try {
+      await new Promise((resolve, reject) => {
+        const ready = () => {
+          lock.off('error', failed);
+          resolve();
+        };
+        const failed = (error) => {
+          lock.off('listening', ready);
+          reject(error);
+        };
+        lock.once('error', failed);
+        lock.once('listening', ready);
+        lock.listen(socket);
+      });
+      break;
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE' || Date.now() >= deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
   try {
     fs.mkdirSync(board, { recursive: true });
     const at = (name) => path.join(board, name);
@@ -150,6 +191,7 @@ async function setup() {
       '.task-detail-tombstones/',
       '.board-server.json',
       '.board-nudge.json',
+      '.board-local.json',
       '.board-server.log',
       'vendor/',
       'node_modules/',
@@ -183,10 +225,14 @@ async function setup() {
       '# Private local material\n\nThis directory is ignored by Git and excluded from the board.\n',
     );
     if (upgrading) for (const [file, data] of bundled) write(at(file), data);
-    write(
-      at('board-config.js'),
-      'window.SHAUGHV_TASKS_BOARD = ' + JSON.stringify({ boardTitle: title }) + ';\n',
-    );
+    if (linked) {
+      // Local commands route to the primary board. Never copy or replace task records.
+      fs.mkdirSync(localDir, { recursive: true });
+      for (const [file, data] of bundled) write(path.join(localDir, file), data);
+      appendLines(path.join(localDir, '.gitignore'), ignoreLines);
+      if (tracking === 'ignored') appendLines(path.join(checkout, '.gitignore'), ['.tasks/']);
+    }
+    write(at('board-config.js'), 'window.SHAUGHV_TASKS_BOARD = ' + JSON.stringify({ boardTitle: title }) + ';\n');
     const install = JSON.parse(server('install', '--offline', '--no-global', '--json'));
     if (!install.ok || !install.total || install.provisioned !== install.total)
       throw Error('Incomplete board assets. Restore the full skill bundle and rerun setup.');
@@ -200,21 +246,43 @@ async function setup() {
     });
     let hooks;
     if (host) {
-      const generated = execFileSync(process.execPath, [at('board-hooks.mjs'), host], { encoding: 'utf8', windowsHide: true });
-      hooks = installProjectHooks({ project, config, host, generated: JSON.parse(generated).hooks, git, write });
+      const generated = execFileSync(process.execPath, [at('board-hooks.mjs'), host], {
+        encoding: 'utf8',
+        windowsHide: true,
+      });
+      hooks = installProjectHooks({
+        project: checkout,
+        config,
+        host,
+        generated: JSON.parse(generated).hooks,
+        git,
+        write,
+      });
     }
     write(at('config.json'), JSON.stringify(config, null, 2) + '\n');
     const instruction =
-      '\n## Task management system\n\nWork from .tasks/TASKS.md, .tasks/MILESTONES.md and .tasks/CLAUDE.md. Read the active task in .tasks/tasks/<id>.md. Humans and agents share the board, review queue, comments, results and success criteria. Run \x60node .tasks/board-server.mjs agent help\x60 for revision-checked edits. Setup and operating guide: https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md\n';
+      '\n## Task management system\n\nUse \x60node .tasks/board-server.mjs agent brief\x60 (or \x60brief ID\x60) for shared tasks across worktrees. Track edits on a task. After verifying, use finish ID --by NAME --text RESULT. Save decisions for Review. Use checkin for larger jobs. See \x60agent help\x60 for commands. Setup and operating guide: https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md\n';
     for (const name of [
-      fs.existsSync(path.join(project, 'AGENTS.override.md')) ? 'AGENTS.override.md' : 'AGENTS.md',
+      fs.existsSync(path.join(checkout, 'AGENTS.override.md')) ? 'AGENTS.override.md' : 'AGENTS.md',
       'CLAUDE.md',
     ]) {
-      const file = path.join(project, name);
+      const file = path.join(checkout, name);
       const previous = optional(file);
       if (!/^## Task management system\s*$/im.test(previous))
         fs.appendFileSync(file, (previous ? '\n' : '') + instruction.trimStart());
-      else if (!previous.includes('shaughv-tasks/blob/main/AGENT-QUICKSTART.md')) {
+      else if (
+        previous.includes(
+          'Work from .tasks/TASKS.md, .tasks/MILESTONES.md and .tasks/CLAUDE.md. Read the active task',
+        )
+      ) {
+        write(
+          file,
+          previous.replace(
+            /^Work from \.tasks\/TASKS\.md, .*?\.md\. Humans and agents share the board,.*?AGENT-QUICKSTART\.md$/m,
+            instruction.trim().split('\n').at(-1),
+          ),
+        );
+      } else if (!previous.includes('shaughv-tasks/blob/main/AGENT-QUICKSTART.md')) {
         const heading = /^(## Task management system[^\S\r\n]*\r?$)/im;
         write(
           file,
@@ -234,7 +302,18 @@ async function setup() {
       if (identity.ok !== 'shaughv-task-board' || fs.realpathSync(identity.root) !== fs.realpathSync(board))
         throw Error('Board identity check failed.');
     }
-    return { project, board, title, version: sourceVersion, tracking, assets: install.provisioned, ...(hooks && { hooks }), url };
+    return {
+      project: checkout,
+      board,
+      ...(linked && { sharedFrom: project }),
+      ...(separateRecords && { preservedSnapshot: localDir }),
+      title,
+      version: sourceVersion,
+      tracking,
+      assets: install.provisioned,
+      ...(hooks && { hooks }),
+      url,
+    };
   } finally {
     lock.close();
   }

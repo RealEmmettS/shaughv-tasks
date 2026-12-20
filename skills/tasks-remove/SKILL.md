@@ -14,6 +14,14 @@ context permanently; then `.tasks/` is deleted. This is the inverse of `/tasks-s
 This is **destructive** (it deletes a folder). Always show the migration plan and get an
 explicit "yes" before deleting anything. `--dry-run` shows the plan and stops.
 
+## Linked working copies
+
+Check the server root with `node .tasks/board-server.mjs status` and the primary
+checkout with `git worktree list --porcelain`. If removing only a linked checkout’s
+integration, remove its generated runtime, owned hooks and pointers only. Preserve
+separate task snapshots and skip shared shutdown, migration and deletion. A project-wide
+removal must cover the shared primary board and identify the linked checkouts affected.
+
 ## 1. Confirm the system exists
 
 If there's no `.tasks/` in the current working directory, say so and stop — nothing to
@@ -126,7 +134,7 @@ Before deleting, tear down what `/tasks-start` set up **outside** `.tasks/`:
   path the operator names, e.g. a gitignored `./.secure/`)? Never silently delete and never
   silently promote credentials.
 
-Then delete the `.tasks/` folder, including `dashboard.html`, `dashboard.css`, `board-hooks.mjs`, `board-server.mjs`,
+Then delete the `.tasks/` folder, including `dashboard.html`, `dashboard.css`, `workspace.js`, `board-project.mjs`, `.board-local.json`, `board-hooks.mjs`, `board-server.mjs`,
 `.board-version.json`, `config.json`, `board-config.js`, `MILESTONES.md` + `milestones/`, and everything the installer provisioned
 **inside** it — `vendor/`, any `node_modules/` / `package.json`, and
 `.install-manifest.json`. Because all of that lives under `.tasks/`,

@@ -9,6 +9,7 @@ user-invocable: false
 
 Use the [agent interface](../tasks-start/references/agents.md) for revision-checked edits alongside the human operator.
 
+In linked Git worktrees, use the agent client from this checkout. The primary checkout stores shared memory.
 
 Memory makes the agent a colleague who speaks the user's internal language instead of asking
 round-trip clarifying questions.
