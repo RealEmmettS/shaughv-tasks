@@ -7,7 +7,7 @@ installing it; this file is for you, future Claude, when editing it.
 
 Use the repository open in the human's chat as the target. Follow the
 [agent quickstart](https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md)
-for a project-scoped install. The README's setup message requests hooks for the current tool.
+to reuse an existing install or choose a branch, repository or user-wide install. The README's setup message requests hooks for the current tool.
 Run the helper with `--hooks codex` or `--hooks claude` as appropriate, check the returned
 project and hook status, open its verified board URL, and report what needs attention.
 [Agent operations](skills/tasks-start/references/agents.md) covers the shared board and task records.
