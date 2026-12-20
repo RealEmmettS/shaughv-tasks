@@ -6,6 +6,18 @@ For the technical version with versions, file paths, and links, see CHANGELOG.md
 
 ---
 
+## Start tracking when work begins — December 2026
+
+**Added**
+
+- Set up Tasks once for your account. Your agent prepares a board the first time it works on each project, even outside a code repository.
+
+**Improved**
+
+- Your agent checks for updates and fixes missing pieces before editing. A healthy board needs only a short confirmation. Your existing tasks and notes stay in place.
+
+---
+
 ## Read longer titles at a glance — December 2026
 
 **Fixed**

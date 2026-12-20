@@ -21,6 +21,18 @@ Tell your agent if you want to try it on a working branch, share it through the 
 
 Open the link your agent gives you. In Codex, use `/hooks` to review and trust the project hooks. These let your coding tool pick up the board when a session starts. Next time, just ask **“Open my task board.”**
 
+## Use Tasks across projects
+
+For Codex or Claude Code, paste this into your agent once.
+
+```text
+Install SHAUGHV Tasks for my user account and enable automatic setup in this tool. Follow the user-wide steps at https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md
+```
+
+This adds a short instruction for future sessions. Before your agent edits a project it checks for updates and repairs the board if needed. New boards stay local. Your other projects are left alone until you work there. Read-only questions skip setup.
+
+If you installed the plugin manually, use the same message to enable this behavior. [How to turn it off](skills/tasks-start/references/updates.md#user-wide-tracking)
+
 ## See what needs attention
 
 ![Example Overview showing a review that unblocks another task, two agents, and one file changed on both branches.](docs/images/task-board.jpg)
