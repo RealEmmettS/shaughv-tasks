@@ -6,6 +6,19 @@ For the technical version with versions, file paths, and links, see CHANGELOG.md
 
 ---
 
+## Open the board with your agent — December 2026
+
+**Improved**
+
+- Your board opens when you start a session. If it’s already open, you can keep using the same tab.
+- Choose a default screen or ask your agent to set one. The chooser disappears once the choice is saved.
+
+**Fixed**
+
+- Slow downloads have more time to finish while they’re making progress.
+
+---
+
 ## Start tracking when work begins — December 2026
 
 **Added**
