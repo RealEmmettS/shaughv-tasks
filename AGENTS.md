@@ -114,4 +114,11 @@ commit, using the labels **Added**, **Improved**, **Fixed**, **Removed**, **Secu
 
 ## Publishing downloads
 
+Only maintainers publishing this plugin use this workflow. Consumer projects check GitHub Releases directly. Keep their setup independent of publishing access.
+
+1. Update the root sources, all version markers and both changelogs together. Regenerate the Codex package and run the validation above. Verify a fresh install and an upgrade on disposable boards.
+2. Push the release branch to this plugin's origin. Check the pull request's Validate workflow and the merged `main` revision. Resolve the exact commit with `git rev-parse origin/main` after fetching. Verify it is the reviewed merge.
+3. Build the archives below. From the output folder verify `shasum -a 256 -c SHA256SUMS.txt` or the platform equivalent. Use `gh release create v<version> --repo RealEmmettS/shaughv-tasks --target <merge-sha> --draft --title "SHAUGHV Tasks <version>" --notes-file <notes> shaughv-tasks.zip *.skill SHA256SUMS.txt`. Check all nine assets and the tag target before publishing with `gh release edit v<version> --repo RealEmmettS/shaughv-tasks --draft=false --latest`.
+4. Confirm the public latest release reports the expected tag, ZIP size and SHA-256 digest. Download the published assets to a clean folder and verify the checksums again. Run an older updater against the public release in a temporary project, then repeat offline. Check that task records survive and no project Git operations occurred.
+
 After merging, run `pwsh ./build-release.ps1 -Revision <merge-sha> -Destination <output-folder>`. Attach the complete ZIP, seven individual `.skill` archives, and the checksum file to the matching GitHub release. The root skills are the editable sources.

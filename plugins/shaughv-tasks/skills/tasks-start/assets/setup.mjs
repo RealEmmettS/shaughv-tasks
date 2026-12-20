@@ -8,11 +8,15 @@ import crypto from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { resolveUpdate, versionOrder } from './updates.mjs';
 import { primaryProject } from './board-project.mjs';
 import { installProjectHooks } from './project-hooks.mjs';
 
 const assets = path.dirname(fileURLToPath(import.meta.url));
 const files = [
+  'setup.mjs',
+  'updates.mjs',
+  'project-hooks.mjs',
   'dashboard.html',
   'workspace.js',
   'board-project.mjs',
@@ -30,12 +34,13 @@ const { values } = parseArgs({
     tracked: { type: 'boolean' },
     hooks: { type: 'string' },
     repair: { type: 'boolean' },
+    offline: { type: 'boolean' },
     help: { type: 'boolean' },
   },
 });
 if (values.help) {
   console.log(
-    'node setup.mjs [--project PATH] [--title NAME] [--local | --tracked] [--hooks codex|claude] [--repair]',
+    'node setup.mjs [--project PATH] [--title NAME] [--local | --tracked] [--hooks codex|claude] [--repair] [--offline]',
   );
   process.exit(0);
 }
@@ -70,13 +75,6 @@ function seed(file, data) {
 function git(dir, ...args) {
   return spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', windowsHide: true });
 }
-function versionOrder(a, b) {
-  for (let i = 0; i < 3; i++) {
-    const diff = Number(a.split('.')[i]) - Number(b.split('.')[i]);
-    if (diff) return diff;
-  }
-  return 0;
-}
 async function setup() {
   if (values.local && values.tracked) throw Error('Choose either --local or --tracked.');
   const host = values.hooks === 'claude-code' ? 'claude' : values.hooks;
@@ -104,7 +102,17 @@ async function setup() {
     linked &&
     fs.existsSync(path.join(localDir, 'TASKS.md')) &&
     optional(path.join(localDir, 'TASKS.md')) !== optional(path.join(board, 'TASKS.md'));
-  const sourceVersion = json(path.join(assets, 'board-version.json')).pluginVersion;
+  const launcher = path.basename(assets) === '.tasks';
+  const sourceMarker = path.join(assets, launcher ? '.board-version.json' : 'board-version.json');
+  const sourceVersion = json(sourceMarker).pluginVersion;
+  const installed = json(path.join(board, '.board-version.json')).pluginVersion;
+  const { setup: newer, update } = await resolveUpdate(board, sourceVersion, installed, values.offline);
+  if (newer && fs.realpathSync(newer) !== fs.realpathSync(fileURLToPath(import.meta.url))) {
+    const args = process.argv.slice(2);
+    if (!values.offline) args.push('--offline');
+    const result = execFileSync(process.execPath, [newer, ...args], { encoding: 'utf8', windowsHide: true });
+    return { ...JSON.parse(result), update };
+  }
   const lock = net.createServer();
   const key = crypto
     .createHash('sha256')
@@ -156,7 +164,7 @@ async function setup() {
         cwd: project,
         encoding: 'utf8',
         windowsHide: true,
-        env: { ...process.env, SHAUGHV_TASKS_ASSETS_DIR: assets },
+        env: { ...process.env, SHAUGHV_TASKS_ASSETS_DIR: assets, SHAUGHV_TASKS_PLUGIN_VERSION: sourceVersion },
       }).trim();
     const marker = at('.board-version.json');
     const upgrading = !stored || versionOrder(stored, sourceVersion) < 0;
@@ -194,6 +202,7 @@ async function setup() {
       '.board-local.json',
       '.board-server.log',
       'vendor/',
+      '.releases/',
       'node_modules/',
       'package.json',
       'package-lock.json',
@@ -233,9 +242,17 @@ async function setup() {
       if (tracking === 'ignored') appendLines(path.join(checkout, '.gitignore'), ['.tasks/']);
     }
     write(at('board-config.js'), 'window.SHAUGHV_TASKS_BOARD = ' + JSON.stringify({ boardTitle: title }) + ';\n');
-    const install = JSON.parse(server('install', '--offline', '--no-global', '--json'));
+    const tier = launcher && !values.offline ? ['--tier', 'vendor'] : ['--offline'];
+    const install = JSON.parse(server('install', ...tier, '--no-global', '--json'));
     if (!install.ok || !install.total || install.provisioned !== install.total)
       throw Error('Incomplete board assets. Restore the full skill bundle and rerun setup.');
+    // Track only the verified distribution. A clone must render with no network,
+    // even when the project ignores vendor directories or normalizes line endings.
+    if (tracking === 'tracked') {
+      const allow = ['!/vendor/', '/vendor/**', '!/vendor/**/', ...install.assets.map(({ path }) => '!/vendor/' + path)];
+      appendLines(at('.gitignore'), allow);
+      appendLines(at('.gitattributes'), ['vendor/** binary']);
+    }
     Object.assign(config, {
       schemaVersion: config.schemaVersion || 1,
       git: tracking,
@@ -261,7 +278,7 @@ async function setup() {
     }
     write(at('config.json'), JSON.stringify(config, null, 2) + '\n');
     const instruction =
-      '\n## Task management system\n\nUse \x60node .tasks/board-server.mjs agent brief\x60 (or \x60brief ID\x60) for shared tasks across worktrees. Track edits on a task. After verifying, use finish ID --by NAME --text RESULT. Save decisions for Review. Use checkin for larger jobs. See \x60agent help\x60 for commands. Setup and operating guide: https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md\n';
+      '\n## Task management system\n\nRun `node .tasks/setup.mjs` to update and open the board. Use \x60node .tasks/board-server.mjs agent brief\x60 (or \x60brief ID\x60) for shared tasks across worktrees. Track edits on a task. After verifying, use finish ID --by NAME --text RESULT. Save decisions for Review. Use checkin for larger jobs. See \x60agent help\x60 for commands. Setup and operating guide: https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md\n';
     for (const name of [
       fs.existsSync(path.join(checkout, 'AGENTS.override.md')) ? 'AGENTS.override.md' : 'AGENTS.md',
       'CLAUDE.md',
@@ -282,18 +299,23 @@ async function setup() {
             instruction.trim().split('\n').at(-1),
           ),
         );
+      } else if (previous.includes('Use `node .tasks/board-server.mjs agent brief` (or `brief ID`) for shared tasks across worktrees.') &&
+                 !previous.includes('node .tasks/setup.mjs')) {
+        write(file, previous.replace(/^Use `node \.tasks\/board-server\.mjs agent brief`/m,
+          'Run `node .tasks/setup.mjs` to update and open the board. $&'));
       } else if (!previous.includes('shaughv-tasks/blob/main/AGENT-QUICKSTART.md')) {
         const heading = /^(## Task management system[^\S\r\n]*\r?$)/im;
         write(
           file,
           previous.replace(
             heading,
-            '$1\n\n[Agent setup and operations](https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md)',
+            '$1\n\nRun `node .tasks/setup.mjs` to update and open the board. [Agent guide](https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md)',
           ),
         );
       }
     }
-    write(marker, fs.readFileSync(path.join(assets, 'board-version.json')));
+    write(marker, fs.readFileSync(sourceMarker));
+    if (linked) write(path.join(localDir, '.board-version.json'), fs.readFileSync(sourceMarker));
     if (restart) server('stop');
     let url = null;
     if (!values.repair || running) {
@@ -309,6 +331,7 @@ async function setup() {
       ...(separateRecords && { preservedSnapshot: localDir }),
       title,
       version: sourceVersion,
+      update,
       tracking,
       assets: install.provisioned,
       ...(hooks && { hooks }),

@@ -28,6 +28,12 @@ node .claude/skills/tasks-start/assets/setup.mjs --hooks claude
 - **Manual download.** Extract the [complete ZIP](https://github.com/RealEmmettS/shaughv-tasks/releases/latest/download/shaughv-tasks.zip) outside the target repository. From the project, run `node "/path/to/extracted/skills/tasks-start/assets/setup.mjs"` with the hook flag for your tool.
 - **Personal board.** For a new Git project, add `--local` to the setup command if the human wants the board kept out of Git. Existing boards retain their tracking settings. Use `--repair` to upgrade without starting a stopped board.
 
+### Update an existing project
+
+Run the loaded helper or `node .tasks/setup.mjs` in this project. Each explicit start checks the latest public GitHub release, verifies a newer ZIP, installs all seven skills locally and continues with the new version. No GitHub login is required. If `update.skills` is present, use those skills for the rest of the session. If the check fails, report the reason briefly and use the installed version. Use `--offline` to skip the check. For an older setup without an updater, refresh the same installation first. [Update and recovery instructions](skills/tasks-start/references/updates.md)
+
+Keep setup local. Never stage, commit, push or change branches to update Tasks.
+
 ### Open the board and pick up work
 
 1. Check the setup output. `project` must be the selected repository and `board` its `.tasks/` folder. For a linked Git worktree, `sharedFrom` points to the primary checkout that owns the shared board. If `preservedSnapshot` is reported, mention the separate files left in place. Reconcile differences deliberately. Open the verified `url` and give the human the link.

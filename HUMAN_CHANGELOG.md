@@ -6,6 +6,18 @@ For the technical version with versions, file paths, and links, see CHANGELOG.md
 
 ---
 
+## Open an up-to-date board anywhere — December 2026
+
+**Added**
+
+- Ask your agent to open the board and it checks for updates, verifies the download and picks up where you left off. If you’re offline, you can still work with the version you have.
+
+**Fixed**
+
+- Shared boards now bring their fonts, controls, icons and artwork with them. Opening a fresh copy without internet access keeps the same look and feel.
+
+---
+
 ## See where work stands — December 2026
 
 **Added**

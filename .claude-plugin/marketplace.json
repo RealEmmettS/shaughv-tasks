@@ -11,7 +11,7 @@
       "name": "shaughv-tasks",
       "source": "./",
       "description": "A shared local board for developers and coding agents. Track tasks, reviews, check-ins and project health across Git worktrees. Seven portable skills support Codex, Claude Code and ChatGPT handoffs.",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "homepage": "https://github.com/RealEmmettS/shaughv-tasks",
       "keywords": [
         "shaughv",

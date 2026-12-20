@@ -131,9 +131,33 @@ const PINNED = {
     sha256: 'e8bb648d25559bba6170ac9519602991c90b08aab6ec4bda3566f8d81b2168cb',
     cdn: 'https://cdn.shaughv.com/fonts/geist-mono/LICENSE.txt',
   },
-  // The stylesheet is pinned too: a 1.1.0 board must replace its existing copy on upgrade.
-  'fonts.css': {
-    sha256: 'aaf73a8b331a48e5cccafa9fbb86ece6edcef72929c1ded6d67794e7699118da',
+  'brand/shaughv/components.css': {
+    sha256: '0a014865c0ead102d9f8c243e4e607985325e54afb847cda130509e484661395',
+    cdn: 'https://cdn.shaughv.com/brand/shaughv/components.css',
+  },
+  'brand/shaughv/favicons/SHAUGHV-Favicon-Dark.svg': {
+    sha256: 'da9406c8ddb8430cf13d031f1e49f9ca81db66794d5c893047158878a107d517',
+    cdn: 'https://cdn.shaughv.com/brand/shaughv/favicons/SHAUGHV-Favicon-Dark.svg',
+  },
+  'brand/shaughv/favicons/SHAUGHV-Favicon-Light.svg': {
+    sha256: '38daa7f62cd50f000a79f89fbd39a71d6952bc95bb12d9e17c7c9e1bb3edf278',
+    cdn: 'https://cdn.shaughv.com/brand/shaughv/favicons/SHAUGHV-Favicon-Light.svg',
+  },
+  'brand/shaughv/logos/footer-wordmark-3a434d1a6202.svg': {
+    sha256: '3a434d1a620237aa3c2176e8872cce60edf87183e68799cacdc8e89d40f58846',
+    cdn: 'https://cdn.shaughv.com/brand/shaughv/logos/footer-wordmark-3a434d1a6202.svg',
+  },
+  'brand/crests/Shaughnessy-Crest-Footer.svg': {
+    sha256: '0f79a4229e82d9a0ae1906809adbfe3927692d76e680a2f6b479b93352dff1bf',
+    cdn: 'https://cdn.shaughv.com/brand/crests/Shaughnessy-Crest-Footer.svg',
+  },
+  'js/shaughv-cursor.js': {
+    sha256: '6a2a824471355378d7dd03d63fc7ff0ec9c26369b072caae44349f16b99a11a8',
+    cdn: 'https://cdn.shaughv.com/js/shaughv-cursor.js?v=2026-10-21.4',
+  },
+  'js/shaughv-dropdown.js': {
+    sha256: 'c127cc9b2246593cdcf4dfce07167c7d7d2ab08a601f82d989b13bbbab7c0b4d',
+    cdn: 'https://cdn.shaughv.com/js/shaughv-dropdown.js?v=2026-10-21.2',
   },
 };
 
@@ -860,23 +884,20 @@ async function serve({ open = false, port: requested } = {}) {
         return;
       }
 
-      // Vendored assets (anime.js / fonts / brandmark / fonts.css) provisioned by `install`,
-      // served from .tasks/vendor/. Same confinement as the memory API: resolve under the root
-      // and reject anything that escapes it (traversal, NUL, absolute/drive paths). Missing files
-      // 404 so the dashboard's runtime loader degrades to its CDN/inline fallback automatically.
+      // A complete checkout never needs the network for display assets. When a file
+      // is absent or corrupt, accept only the exact published bytes for that path.
       if ((req.method === 'GET' || req.method === 'HEAD') && pathname.startsWith('/vendor/')) {
         const rel = decodeURIComponent(pathname.slice('/vendor/'.length));
         if (!rel || rel.includes('\0')) return send(res, 400, 'text/plain', 'bad path');
-        const resolved = path.resolve(VENDOR_DIR, rel);
-        if (resolved !== VENDOR_DIR && !resolved.startsWith(VENDOR_DIR + path.sep)) {
-          return send(res, 403, 'text/plain', 'forbidden');
+        if (!Object.hasOwn(PINNED, rel)) return send(res, 404, 'text/plain', 'not found');
+        const spec = PINNED[rel];
+        const resolved = path.join(VENDOR_DIR, rel);
+        let buf = await fsp.readFile(resolved).catch(() => null);
+        if (!buf || sha256Buf(buf) !== spec.sha256) {
+          buf = spec.cdn && await httpsGet(spec.cdn).catch(() => null);
+          if (!buf || sha256Buf(buf) !== spec.sha256)
+            return send(res, 503, 'text/plain', 'Asset unavailable. Run tasks-start to repair.');
         }
-        let buf;
-        try {
-          const st = await fsp.stat(resolved);
-          if (!st.isFile()) return send(res, 404, 'text/plain', 'not found');
-          buf = await fsp.readFile(resolved);
-        } catch { return send(res, 404, 'text/plain', 'not found'); }
         const type = STATIC_MIME[path.extname(resolved).toLowerCase()] || 'application/octet-stream';
         res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600' });
         return res.end(req.method === 'HEAD' ? undefined : buf); // Buffer — binary-safe
@@ -931,6 +952,7 @@ async function serve({ open = false, port: requested } = {}) {
         n === '.gitignore' ||
         n === '.task-detail-tombstones' || n.startsWith('.task-detail-tombstones' + path.sep) ||
         n === SECURE_DIR_NAME || n.startsWith(SECURE_DIR_NAME + path.sep) ||
+        n === '.releases' || n.startsWith('.releases' + path.sep) ||
         n === 'vendor' || n.startsWith('vendor' + path.sep) ||
         n === 'node_modules' || n.startsWith('node_modules' + path.sep)) return;
     if (n === 'TASKS.md') return onChange('tasks');
@@ -1146,9 +1168,9 @@ function writeFileAtomic(dest, buf) {
 }
 
 function readPluginVersion() {
+  if (process.env.SHAUGHV_TASKS_PLUGIN_VERSION) return process.env.SHAUGHV_TASKS_PLUGIN_VERSION;
   const local = readJsonSafe(path.join(TASKS_DIR, '.board-version.json'));
   if (local?.pluginVersion) return local.pluginVersion;
-  if (process.env.SHAUGHV_TASKS_PLUGIN_VERSION) return process.env.SHAUGHV_TASKS_PLUGIN_VERSION;
   const sourceMarker = process.env.SHAUGHV_TASKS_ASSETS_DIR
     ? readJsonSafe(path.join(process.env.SHAUGHV_TASKS_ASSETS_DIR, 'board-version.json'))
     : null;
@@ -1199,6 +1221,7 @@ function httpsGet(url, redirects = 5) {
       }
       if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
       const chunks = [];
+      res.on('error', reject);
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => resolve(Buffer.concat(chunks)));
     });

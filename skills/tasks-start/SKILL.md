@@ -56,6 +56,13 @@ URL and hook status. Complete a
 `needs-merge` result using the indicated project settings. Surface pending native review.
 Other tools can use the board directly. [Host setup](references/hosts.md)
 
+Each explicit start checks GitHub for a stable release and applies a verified update
+locally. No login is required. Use `--offline` to skip the check. If `update.skills` is
+present, use that directory for the remaining steps. On `installed`, read its updated
+`tasks-start/SKILL.md` once and continue at step 3. On `unavailable`, report the reason
+briefly and keep working. Do not stage, commit or push during setup. See
+[update and recovery instructions](references/updates.md) for older installs and host refreshes.
+
 The helper connects both root instruction files to the same memory and guide. For incomplete
 installs or missing Node consult [setup recovery](references/setup.md).
 
