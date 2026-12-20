@@ -110,13 +110,10 @@ To launch + open the board (what `/tasks-start` does): `node .tasks/board-server
     transaction above. **DELETE** is orphan cleanup only and returns **409** while `TASKS.md`
     still names the task. Browser writes broadcast to sibling tabs immediately while their
     matching filesystem-watch echo is de-duplicated.
-  - `GET /vendor/*` → static read of a provisioned display asset from `.tasks/vendor/`
-    (anime.js, the brand woff2s, the brand mark, `fonts.css`). Same path confinement as the
-    memory API (`path.resolve` under `vendor/`, traversal / NUL / drive-escape → 403; encoded
-    `..` is also neutralised by URL normalisation). Binary-safe (`res.end(buffer)`), correct
-    MIME per extension, `Cache-Control: public, max-age=3600`. A missing file 404s so the
-    dashboard's runtime loader falls through to its CDN / inline fallback. See
-    [Tiered dependencies](#tiered-dependencies).
+  - `GET /vendor/*` and `HEAD /vendor/*` serve only paths listed in `PINNED`. The server
+    verifies local bytes first. If missing or damaged, it requests the exact CDN source
+    and verifies its SHA-256 before serving. Unknown paths return 404. An unavailable
+    pinned asset returns 503. Run setup from the complete skill to repair files on disk.
 - `dashboard.html` auto-detects: over `http(s)` it uses this API + SSE; over `file://` it
   uses the File System Access API. Static mode identity-matches the selected `TASKS.md` against
   `TASKS.md` inside the selected `.tasks/` folder before reading/writing `tasks/<id>.md`;
@@ -341,8 +338,7 @@ right behaviour for a disconnected machine); `--tier offline` forces the true fl
 already-valid asset is reused (its provenance preserved), and a re-run rebuilds the manifest
 from actual on-disk state, so a deleted asset is re-provisioned (integrity self-heal).
 
-`fonts.css` is pinned like every binary, so an older board's stale stylesheet is replaced on its
-next install. Reconciliation also removes only the retired plugin-owned directories
+Font declarations live in `dashboard.css`. Reconciliation also removes only the retired plugin-owned directories
 `vendor/fonts/ibm-plex-mono/`, `vendor/fonts/unbounded/`, and `vendor/fonts/gail-rock/`; unrelated vendor content is untouched.
 
 The achieved `tier` recorded is that of `anime.min.js` (the marquee enhancement); fonts and the
@@ -402,16 +398,10 @@ provisioning and secret edits never spam SSE.
 ### The dashboard's runtime loader (browser side)
 
 The dashboard loads relative `./vendor/` assets in both localhost and file mode.
-Font declarations use only the supplied local WOFF2 files. The canonical brand mark,
-loader, and anime.js are local scripts. Load anime.js before the loader. When these
-bundles change, update their installer pins and the version queries on the changed
-local script, stylesheet, and font URLs so existing boards refresh on reload.
-The installer verifies every downloaded or copied candidate against its pinned hash.
-
-The dashboard links the shared footer stylesheet and artwork from the CDN. It loads the
-hosted cursor and dropdown scripts asynchronously with subresource integrity. When
-refreshing these links, resolve the scripts from the live CDN catalog and update their
-integrity digests together. Without the CDN the board keeps its native pointer and selects.
+The dashboard bundles all fonts, scripts, favicon variants, footer CSS and both relative
+SVG masks. Keep the same directory structure as the CDN for nested CSS references.
+Load anime.js before the loader. When these bundles change, update the hashes and URL
+version queries together. The server checks the same pins on local and remote bytes.
 If anime.js is unavailable, the existing built-in Slot Roll driver remains available;
 FLIP uses WAAPI. Missing fonts or brand assets need installer repair before visual acceptance.
 

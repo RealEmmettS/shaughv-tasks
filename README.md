@@ -114,12 +114,16 @@ Open your project chat and ask “Use the installed SHAUGHV Tasks plugin to open
 
 ## Updates
 
-Use the method you originally installed with. Then ask your agent to open the board in each project to apply the update.
+Ask your agent **“Open my task board.”** Each start checks the latest stable GitHub release. If an update is available, Tasks verifies the download, installs the skills in this project, and opens the upgraded board. No GitHub account is needed. Your agent can also run `node .tasks/setup.mjs` from the project folder.
+
+When GitHub is unavailable, Tasks uses the installed copy. The board includes its fonts, icons, controls and artwork for offline use. Add `--offline` to skip the release check. Updates stay local to the project. Your task records and host installation stay in place.
+
+For an older install without automatic updates, ask **“Update SHAUGHV Tasks in this project using its [agent guide](https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md), then open my board.”** The same guide covers refreshing the skills listed by your coding tool.
 
 <details>
-<summary>Find my update command</summary>
+<summary>Refresh the skills in my coding tool</summary>
 
-- **npx** · Run `npx skills update` in the project, or `npx skills update -g` for a user-wide install.
+- **npx** · Repeat the [project install](#install-with-npx) for the same coding tool and scope.
 - **Codex marketplace** · Run `codex plugin marketplace upgrade shaughv-tasks`, then `codex plugin add shaughv-tasks@shaughv-tasks`.
 - **Claude Code marketplace** · In a terminal, run `claude plugin marketplace update shaughv-tasks`, then `claude plugin update shaughv-tasks@shaughv-tasks`.
 - **Manual download** · Replace the installed skill folders with the copies from the latest ZIP.

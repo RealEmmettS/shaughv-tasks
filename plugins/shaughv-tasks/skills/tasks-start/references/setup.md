@@ -10,6 +10,8 @@ For the README's copy-paste setup, run in the selected repository and pass
 `--hooks codex` or `--hooks claude` for the current coding tool. Review the verified
 URL and hook result before handing the board back. [Native hooks](hosts.md#optional-native-hooks)
 
+See [updates](updates.md) for release checks, offline operation and host refreshes.
+
 ## Manual recovery
 
 - **Resolve the active skill bundle first.** Let `<skill-dir>` be the directory containing the
@@ -60,7 +62,7 @@ Create the `.tasks/` folder if needed, then populate or repair it:
     is not gitignored, and therefore survives dashboard upgrades and works when
     `dashboard.html` is opened directly with `file://`.
 - **Board application bundle (upgrade-only)** — the bundle is
-  `dashboard.html`, `dashboard.css`, `workspace.js`, `board-project.mjs`, `board-server.mjs`, `board-hooks.mjs`, `board-agent.mjs`, `board-records.js`, and
+  `setup.mjs`, `updates.mjs`, `project-hooks.mjs`, `dashboard.html`, `dashboard.css`, `workspace.js`, `board-project.mjs`, `board-server.mjs`, `board-hooks.mjs`, `board-agent.mjs`, `board-records.js`, and
   `board-version.json` from `<assets-dir>`; copy them into `.tasks/`, renaming only
   `board-version.json` to `.board-version.json`. The `.mjs` is the
   zero-dependency Node server that serves the dashboard on localhost and live-syncs the
@@ -83,7 +85,7 @@ Create the `.tasks/` folder if needed, then populate or repair it:
   and ancestor-board resumes. On a shared board, an older operator therefore cannot flip
   committed app files backwards, while every newer install deterministically rolls the whole
   bundle forward instead of leaving a stale dashboard behind.
-- **`.tasks/.gitignore`** — always scaffold (both git modes), with exactly:
+- **`.tasks/.gitignore`** — always scaffold (both git modes), with these base exclusions:
 
   ```
   secure/
@@ -93,6 +95,7 @@ Create the `.tasks/` folder if needed, then populate or repair it:
   .board-local.json
   .board-server.log
   vendor/
+  .releases/
   node_modules/
   package.json
   package-lock.json
@@ -101,11 +104,10 @@ Create the `.tasks/` folder if needed, then populate or repair it:
   *.tmp
   ```
 
-  Reconcile this scoped file on upgrades. Deliberately **not** ignored: `dashboard.html`, `dashboard.css`, `workspace.js`, `board-project.mjs`, `board-server.mjs`, `board-hooks.mjs`, `board-config.js`, and
-  `.board-version.json` — on a tracked board they're committed so collaborators who clone get
-  the project-named, version-identifiable board source. Display assets in `vendor/` are
-  local: run `/tasks-start` once after cloning to provision the supplied fonts and scripts,
-  then launch directly with `node .tasks/board-server.mjs ensure`.
+  Preserve existing entries. On tracked boards, setup appends exceptions for the pinned
+  assets only and marks `vendor/** binary` in `.tasks/.gitattributes`. Include those files
+  with the project launcher and runtime in a shared checkout. The release cache remains
+  ignored. The project can run offline with `node .tasks/setup.mjs --offline`.
 - **`.tasks/secure/`** — create the directory with a short local `secure/README.md`
   explaining the convention (it's gitignored, so it exists only for someone browsing the
   folder; the committable pointer lives in `.tasks/CLAUDE.md` — see `tasks-memory`).
@@ -127,7 +129,7 @@ Create the `.tasks/` folder if needed, then populate or repair it:
   (so `/tasks-remove` can fully undo it). **It can fall back to the shipped assets**: the shipped tier provisions all
   pinned assets from the plugin without a network connection. If every asset source is unavailable, report the degraded display and
   repair from the shipped package before accepting the board's typography as complete.
-  Upgrades replace a stale `fonts.css` and remove the retired plugin-owned IBM Plex Mono and
+  Upgrades refresh font declarations in `dashboard.css` and remove the retired plugin-owned IBM Plex Mono and
   Unbounded font directories. It prints a one-line `tier=…` summary you can surface in the final report.
   Re-running it is safe and idempotent.
 - **`.tasks/CLAUDE.md` + `.tasks/memory/` (scaffold now, enrich later)** — if absent, this is

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 A plain-English companion lives at [HUMAN_CHANGELOG.md](./HUMAN_CHANGELOG.md) and is kept in lockstep with this file — see the changelog rule in [CLAUDE.md](./CLAUDE.md).
 
+## [1.8.0] — 2026-12-20
+
+### Added
+
+- Explicit starts check the latest stable GitHub release, verify the ZIP against GitHub's SHA-256 digest, install all seven skills locally and continue with the upgraded helper. Project launchers support `--offline` and `--repair`.
+
+### Fixed
+
+- Tracked boards include 21 pinned assets. Fonts, cursor, dropdowns, brand mark, favicon variants and footer artwork work from a clean offline checkout. The server verifies CDN recovery bytes before serving them.
+- The installer records the incoming version immediately during upgrades.
+
 ## [1.7.0] — 2026-12-20
 
 ### Added
