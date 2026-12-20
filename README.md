@@ -6,15 +6,18 @@ See who owns each task, what your coding agents are building, and what’s ready
 
 ## Open your board
 
+SHAUGHV Tasks is a plugin with seven skills. You can also install the skills directly. Both options use the same local board.
+
 Open **the project you want to manage** in Codex, Claude Code, or another local coding tool that can edit files and run commands. Copy this whole message into that project’s chat.
 
 ```text
-Use this guide to set up SHAUGHV Tasks in the repo open in this chat.
+Set up SHAUGHV Tasks for the project open here.
 https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md
-Install the skills here and set up the board hooks this tool supports.
-Start or reopen the board and give me its link.
-Read the tasks and tell me what needs attention first.
+Reuse an existing install or recommend the best fit. If unclear, ask whether I want this branch, the repo, or all my projects.
+Set up supported project hooks, open the board, and send me the link and what needs attention.
 ```
+
+Tell your agent if you want to try it on a working branch, share it through the repository, or make the skills available across projects for your user account. Linked worktrees share one board. Each project keeps its own tasks and hooks.
 
 Open the link your agent gives you. In Codex, use `/hooks` to review and trust the project hooks. These let your coding tool pick up the board when a session starts. Next time, just ask **“Open my task board.”**
 

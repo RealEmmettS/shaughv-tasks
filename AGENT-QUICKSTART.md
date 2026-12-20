@@ -4,7 +4,13 @@ Use the repository attached to the chat where the human pasted the setup message
 
 ## Set up or resume
 
-The README’s setup message asks for a project install and the current tool’s project hooks. The commands below install all seven skills in that repository, start or resume its `.tasks/` board, and configure hooks for the selected tool. The npx installer needs Node.js 22.20 or later.
+Check for an existing board, installed skills and a marketplace plugin first. Keep the human’s chosen scope and reuse a compatible install. For a new install, recommend the narrowest scope that fits the request. If the choice is unclear, ask once whether they want to try it on this branch, share it through this repo, or use it across projects.
+
+- **Working branch.** Use the project commands in the current checkout. Leave changes uncommitted. Git can carry local changes across branch switches. Linked worktrees share a board and setup can write to the primary checkout. For strict isolation, use a separate clone and confirm the target before setup.
+- **Repository.** Use the project commands below. The new board defaults to Git tracking. Explain which files to include when the human shares the setup through Git. Preserve existing tracking and respect requests for a personal board.
+- **Across projects.** Use the chosen tool’s [marketplace plugin](README.md#downloads-and-other-installs) or add `-g` to the skills installer command below for the current user. Locate the installed `tasks-start/assets/setup.mjs` through the host and run it from the target project with the appropriate hook flag. Each project has its own board and hooks. Leave other projects untouched.
+
+Use Node.js 22.20 or later for npx. Configure only supported project hooks and honor any request to skip them. Never stage, commit, push or switch branches as part of setup.
 
 ### Codex
 
@@ -22,7 +28,7 @@ node .claude/skills/tasks-start/assets/setup.mjs --hooks claude
 
 ### Other setups
 
-- **Already installed in this repository.** Reuse its current `tasks-start/assets/setup.mjs` with the hook flag for your tool. If the skills exist only in a user-wide install, run the project install above for the README's setup message.
+- **Already installed in this repository.** Reuse its current `tasks-start/assets/setup.mjs` with the hook flag for your tool. For a user-wide install, reuse its helper from the target project without installing a second copy.
 - **Marketplace install.** When the human chose the marketplace, use the helper beside the loaded `tasks-start/SKILL.md`. Run it from their project. If its `--help` does not list `--hooks`, update that installation first.
 - **Another coding tool.** Install the skills for that tool and run its `tasks-start/assets/setup.mjs` from the project. The board supports file and terminal access. Native hooks are available for Codex and Claude Code. [Project install options](README.md#install-with-npx)
 - **Manual download.** Extract the [complete ZIP](https://github.com/RealEmmettS/shaughv-tasks/releases/latest/download/shaughv-tasks.zip) outside the target repository. From the project, run `node "/path/to/extracted/skills/tasks-start/assets/setup.mjs"` with the hook flag for your tool.
