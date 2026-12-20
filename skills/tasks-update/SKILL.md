@@ -19,8 +19,9 @@ If `.tasks/` doesn't exist, suggest `/tasks-start` first.
 
 ### 1. Load current state
 
-Read `.tasks/TASKS.md`, `.tasks/MILESTONES.md`, `.tasks/config.json`, and
-`.tasks/CLAUDE.md`. Read relevant active task notes and deeper memory only as needed.
+For a quick status request use `node .tasks/board-server.mjs agent brief [ID]` and stop.
+For requested sync, use the board returned by setup. Linked worktrees share the primary
+checkout’s files. Load only the records, milestones and memory needed for this sync.
 Without writable project access, follow [ChatGPT handoffs](../tasks-management/references/chatgpt.md)
 and return a proposed update rather than claiming files changed.
 

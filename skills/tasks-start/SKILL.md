@@ -31,10 +31,11 @@ Check `.tasks/` in the current directory, then ancestors up to the project bound
 If only an ancestor board exists, resolve whether the user wants that board or a separate
 nested board. Use an existing explicit choice; otherwise ask before creating a second board.
 
-For an existing board, read `config.json`, `TASKS.md`, `MILESTONES.md`, and `CLAUDE.md`.
-For each Active task, read its `tasks/<id>.md`: current status, next action, acceptance,
-open verification, and any evidence or failed attempt that affects the next decision.
-Read deeper memory only for a relevant gap. Check overdue milestone status when needed.
+After setup, use `node .tasks/board-server.mjs agent brief` or `brief ID` for known work.
+Read full notes, milestones or memory only when the next decision requires more context.
+In a linked Git worktree, run setup in this checkout. The returned `board` belongs to
+`sharedFrom`, the primary checkout. Report any `preservedSnapshot` and keep its files intact.
+Use the client here for edits so all workers share the board and retain their own branch.
 
 Honor recorded tracking, title, and host choices. For boards without config, infer tracked
 versus ignored from the repo's ignore rules; use `none` outside Git. Backfill additively.
@@ -61,15 +62,21 @@ installs or missing Node consult [setup recovery](references/setup.md).
 ## 3. Work alongside the human
 
 Use the [agent interface](references/agents.md) to claim work, change columns, post comments
-and results, and edit Markdown against its current revision. Review is an open stage. Check
-the prerequisites and criteria before completing work. Give new collaborators the
+and results, and edit Markdown against its current revision. Track a quick change on one
+task. Once verified, use `finish ID --by NAME --text RESULT`. Use Review for decisions.
+For larger or parallel work, `checkin` saves a task comment. Follow up only on useful changes.
+Host events supply presence when available. Skip scheduled check-ins.
+
+Git status is automatic. The server uses existing GitHub CLI access for a matching origin.
+Check the branch menu without asking for new credentials or configuration. Give new collaborators the
 [one-link guide](https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md).
 
 ## 4. Orient the user
 
 Lead a resume with where the work stands, what remains unverified, and the next useful
 action. For a new board, show the verified URL and explain the everyday controls:
-New task, search, status/owner filters, Board/List, task details, and Memory.
+Overview opens immediately. Tasks holds the board and list, Agents holds check-ins, and
+Memory holds shared notes. The starting view is optional and can be changed in project options.
 The task panel's Copy handoff action gives the user a snapshot to paste into another chat.
 
 Only when the working-memory marker is pending, offer to fill the gaps from the user's

@@ -9,6 +9,11 @@ argument-hint: "[milestone|task|subtask] [title]"
 
 Use the [agent interface](../tasks-start/references/agents.md) for revision-checked edits alongside the human operator.
 
+**Quick edits** usually need just one task. Use `node .tasks/board-server.mjs agent brief`
+to find existing work or `agent create --title TITLE --to Active --by NAME` when starting.
+Use `agent finish ID --by NAME --text RESULT` after verifying. Skip the longer creation
+flow below for these changes. In linked worktrees use the client in your own checkout
+to reach the shared board.
 
 Put new work on the board at the right level, correctly linked and verifiable. This skill
 decides the level with you and writes the shapes that `tasks-management` defines — it never

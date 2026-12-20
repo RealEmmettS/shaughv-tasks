@@ -30,36 +30,37 @@ node .claude/skills/tasks-start/assets/setup.mjs --hooks claude
 
 ### Open the board and pick up work
 
-1. Check the setup output. `project` must be the selected repository and `board` its `.tasks/` folder. Open the verified `url` and give the human the link.
+1. Check the setup output. `project` must be the selected repository and `board` its `.tasks/` folder. For a linked Git worktree, `sharedFrom` points to the primary checkout that owns the shared board. If `preservedSnapshot` is reported, mention the separate files left in place. Reconcile differences deliberately. Open the verified `url` and give the human the link.
 2. Check `hooks` when you requested them. `configured` means the commands were written and verified in the project settings. In Codex, tell the human to review the project hooks in `/hooks` when `pendingReview` is true. If setup reports `needs-merge`, finish the merge in the indicated project settings and verify the installed commands. The host guide covers inline TOML, existing local settings, and native review. [Hook setup and verification](skills/tasks-start/references/hosts.md#optional-native-hooks)
-3. Read the effective root instructions, `.tasks/CLAUDE.md`, the board, milestones, and relevant task records. Summarize what is active, blocked, or ready for review. On an empty board, invite the human to name the first task.
+3. Follow the effective root instructions. Run `node .tasks/board-server.mjs agent brief`, then `brief ID` for the task you take. Summarize the first useful action. Open the full record, memory or milestones only for missing context.
+4. Overview opens immediately. The developer can change their starting view under **… → Start on**. The server reads Git locally. For a GitHub origin it uses the existing `gh` login without prompts. Check the branch menu for available pull requests, Actions and deployments. Keep unavailable sources optional. Skip installation, credentials and extra setup.
 
 ## Operate the board
 
-The GUI and agent client use one local server and the same Markdown. From the target project:
+Run the client in your own checkout. Reuse a matching task or make one. A routine edit can take two commands, with the work and verification in between. Replace `abc` with the returned ID.
 
 ```sh
-node .tasks/board-server.mjs agent read board
-node .tasks/board-server.mjs agent create --title "Check project navigation" --to To-Do --by Codex
+node .tasks/board-server.mjs agent create --title "Fix the settings label" --to Active --by Codex
+node .tasks/board-server.mjs agent finish abc --by Codex --text "Verified the label in both themes."
 ```
 
-Use the returned ID in the remaining commands. A claim refuses to replace another owner. Use a revision-checked board edit for an intentional reassignment.
+Use `comment` for useful progress. Use `result` for an outcome that still needs a decision and `move abc --to Review` when the developer should judge it. Close verified work automatically. A saved result stays on an open task if prerequisites, subtasks, required checks or concurrent edits prevent completion. Resolve them and use `complete abc`.
+
+### Longer or parallel work
 
 ```sh
-node .tasks/board-server.mjs agent move abc --to Active
-node .tasks/board-server.mjs agent criterion abc --text "The menu works with a keyboard"
-node .tasks/board-server.mjs agent comment abc --by Emmett --text "Include the mobile menu."
-node .tasks/board-server.mjs agent result abc --by Codex --text "Verified the open and close shortcuts in Chrome."
-node .tasks/board-server.mjs agent move abc --to Review
-node .tasks/board-server.mjs agent read task abc
+node .tasks/board-server.mjs agent checkin abc --by Codex --text "Checking keyboard navigation on the mobile menu."
+node .tasks/board-server.mjs agent comment abc --by Codex --text "Escape closes the menu. Restoring focus next."
 ```
 
-Record the evidence and update the matching Markdown check. Either operator can finish with `agent complete abc` or **Mark complete** when prerequisites, subtasks, and success criteria pass. **Review** is an open column available to humans and agents. [Full command reference](skills/tasks-start/references/agents.md)
+A check-in is also a task comment. Later comments and results update the same session. Use `checkout abc --by Codex` when leaving the task open. Host events can supply last-seen times automatically. Skip periodic reports. Where the host supplies no session ID, use a distinct stable `--session KEY` on commands from parallel agents. Treat overlap notices as a reason to compare edits and coordinate. They never lock files.
+
+[Full command reference](skills/tasks-start/references/agents.md)
 
 ## Resume and recover
 
 - **Stale edit** — read the latest revision, merge the intended change, then submit again. Keep unrelated edits and unknown record sections.
 - **Another project is open** — use the URL returned by this project's helper or run `node .tasks/board-server.mjs ensure` here. Each board has its own root and identity.
-- **Shared checkout** — synchronize Markdown through your normal Git workflow. Run setup in each checkout to provision its local assets.
-- **Chat-only agent** — use the GUI's **Agent brief** or a task's **Copy handoff**. Return proposed Markdown and checks to the project operator. [Snapshot workflow](skills/tasks-management/references/chatgpt.md)
+- **Linked worktrees** — run setup once in each checkout. The client shares the primary board automatically. Separate clones still synchronize Markdown through Git.
+- **Chat-only agent** — use **… → Agent brief** or a task’s **Copy handoff**. Shift-click for full notes. [Snapshot workflow](skills/tasks-management/references/chatgpt.md)
 - **Manual recovery or no Node** — follow the [setup reference](skills/tasks-start/references/setup.md). The static dashboard can edit selected local files in a browser supporting file handles.

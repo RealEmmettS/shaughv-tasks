@@ -18,21 +18,29 @@ Read the tasks and tell me what needs attention first.
 
 Open the link your agent gives you. In Codex, use `/hooks` to review and trust the project hooks. These let your coding tool pick up the board when a session starts. Next time, just ask **“Open my task board.”**
 
-## Take a task through review
+## See what needs attention
 
-![Example project board. Emmett owns the launch checklist, Codex is refining the review queue, and the project brief is ready for review.](docs/images/task-board.jpg)
+![Example Overview showing a review that unblocks another task, two agents, and one file changed on both branches.](docs/images/task-board.jpg)
+
+**Overview** opens first. Review a decision, see what’s blocked, or open a task directly. The branch menu shows local changes. If the GitHub CLI already has access, you’ll also see matching pull requests, workflow results and deployments.
+
+**Tasks** gives you the board and list. **Agents** shows who checked in, their latest update and when the coding tool last saw them. Use **… → Start on** to choose where the board opens next time.
+
+For a quick fix, ask your agent to track it on one task. It can post what passed and close the task once verified. For longer jobs, a check-in doubles as a task comment. Two agents can work from linked Git worktrees on one board. If both change the same file, the board flags it and each agent gets a heads-up on its next task command.
+
+## Take a task through review
 
 1. **Describe the work.** Choose **New task** and enter “Add a Help link to the mobile menu.” Open the card, set an **Owner**, and add a check under **Success criteria** such as “Help opens the support page on my phone.”
 2. **See what changed.** The owner can use **Post result** to record what they tested and move the card into **Review**. Open the card and try the link on your phone.
 3. **Make the call.** If the link works, check off the criterion and choose **Mark complete**. If it needs another pass, leave a **Comment** and move the card back to **Active**.
 
-Group related tasks with **New milestone**. Use **Memory** for project decisions you want to keep across chats.
+Milestones are optional. Create one under **… → New milestone** when several tasks share an outcome. Use **Memory** for project decisions you want to keep across chats.
 
-**Starting a new chat?** Use **Agent brief** for a summary of the whole board, or **Copy handoff** inside one card for that task and its notes.
+**Starting a new chat?** Use **… → Agent brief** for the top open tasks or **Copy handoff** for a short summary of one task. Shift-click **Copy handoff** to include all its notes.
 
 ### Where your work lives
 
-Tasks, comments, results, and project notes are Markdown files in your project’s `.tasks/` folder. Edits show up live on the same local board. To share across computers, commit and sync the files with Git. For a personal board, ask your agent to keep it out of Git during setup.
+Tasks, comments, results, and project notes are Markdown files in your project’s `.tasks/` folder. Run setup in each linked worktree. Edits show up live on the primary checkout’s board. Starting view and session history stay local. To share across computers, commit and sync the files with Git. For a personal board, ask your agent to keep it out of Git during setup.
 
 ## Install with npx
 

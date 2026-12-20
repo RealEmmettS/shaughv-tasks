@@ -297,7 +297,7 @@ redirect condition. Markdown renders headings, lists, code, **bold**, _italic_, 
   the versioned app bundle, not gitignored, and reconciled on every start/update so custom
   project identity survives upgrades and direct `file://` opens.
 - **`.tasks/.board-version.json`** — tracked source-of-truth marker for the copied board
-  application bundle (`dashboard.html` + `dashboard.css` + `board-server.mjs` + `board-hooks.mjs`). `/tasks-start` compares it on
+  application bundle (`dashboard.html` + `dashboard.css` + `workspace.js` + `board-project.mjs` + `board-agent.mjs` + `board-records.js` + `board-server.mjs` + `board-hooks.mjs`). `/tasks-start` compares it on
   every relaunch and moves the whole bundle forward only when the loaded skill is newer;
   `config.json.pluginVersion` is reconciled after a successful copy. A newer target is never
   downgraded by an older plugin install.
@@ -465,17 +465,33 @@ milestone. New task is shared across layouts (`N`); `/` focuses search outside e
 The layout choice is remembered per board, with List as the first-use narrow-screen default.
 
 Choose prerequisites by name. Existing links open their task; missing task IDs remain visibly
-flagged. The picker excludes direct and transitive cycles. The missing-ID warning does not
-change the existing parser/server dependency rules.
+flagged. The picker excludes direct and transitive cycles. Missing prerequisites prevent moving into Active and completing the task.
 
 Moving an open task toward Completed opens its detail for review instead of implying that
 its checks passed. Mark complete uses the existing revision-bound verification transaction
 and includes the Completed column move. Reopen task returns it to To-Do, or the first open
 column when To-Do is absent. Custom boards without a completion column retain their column.
 
-Copy handoff waits for saved task notes and copies a dated task snapshot, including custom
-sections. It does not send data to another service. Follow the
+Copy handoff waits for saved task notes and copies a compact task summary. Shift-click
+copies the full dated record including custom sections. It does not send data to another service. Follow the
 [ChatGPT workflow](../../tasks-management/references/chatgpt.md) to reconcile proposed updates
 with current files. Board and detail persistence are shown separately; a failed task-list save
 exposes Save for retry. Current status and plans stay prominent, while background records and
 activity can be expanded when needed.
+
+## Local project observations
+
+`GET /api/project` supplies local worktree status, overlapping paths, recent comments
+and results, check counts and agent reports. `POST /api/activity` stores the starting
+view, check-ins and matching host presence. `POST /api/notice` returns new overlaps for
+the caller. All three require the loopback host and expected board ID. The ignored
+`.board-local.json` stores up to 100 session summaries with eight updates each.
+The original comments and results stay on the tasks.
+
+Visible dashboards refresh on changes and every 30 seconds. Recent changes cover
+the 30 most recently modified task records. Local Git status is cached separately
+from GitHub results. For a github.com origin the server queries `gh api` read-only
+with prompts disabled, at most once per two minutes for each branch and commit.
+It matches PR heads, workflow runs and the latest deployment to the checkout,
+keeps uncommitted files separate and flags cached failures to refresh as stale.
+No configuration, external agent or model polling is required.

@@ -38,6 +38,8 @@ Do not duplicate the hot cache into competing per-host memory files.
 
 ## Optional native hooks
 
+A matching PostToolUse session updates the last-seen time on an existing check-in. The server receives an opaque session key. Tool arguments and transcripts stay out of the activity record. When the host cannot supply a matching session, show only the reported update time.
+
 Record choices under `config.json.hosts`, preserving unknown fields and legacy `hooks`:
 
 ```json

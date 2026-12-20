@@ -87,6 +87,9 @@ function Get-RelativePath {
         [Parameter(Mandatory)] [string] $Base,
         [Parameter(Mandatory)] [string] $Path
     )
+    if ([System.IO.Path]::DirectorySeparatorChar -eq '/') {
+        return [System.IO.Path]::GetRelativePath($Base, $Path)
+    }
     $baseUri = [System.Uri]((Get-FullPath $Base).TrimEnd('\', '/') + '\')
     $pathUri = [System.Uri](Get-FullPath $Path)
     return [System.Uri]::UnescapeDataString(
@@ -97,11 +100,8 @@ function Get-RelativePath {
 function Assert-MirrorPath {
     $repoFull = (Get-FullPath $repoRoot).TrimEnd('\', '/')
     $mirrorFull = (Get-FullPath $mirror).TrimEnd('\', '/')
-    $expectedSuffix = 'plugins\shaughv-tasks'
-    if (-not $mirrorFull.StartsWith($repoFull + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
-        throw "Refusing to touch mirror outside repo: $mirrorFull"
-    }
-    if (-not $mirrorFull.EndsWith($expectedSuffix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    $expected = Join-Path (Join-Path $repoFull 'plugins') 'shaughv-tasks'
+    if (-not $mirrorFull.Equals($expected, [System.StringComparison]::Ordinal)) {
         throw "Refusing to touch unexpected mirror path: $mirrorFull"
     }
 }
