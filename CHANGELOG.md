@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 A plain-English companion lives at [HUMAN_CHANGELOG.md](./HUMAN_CHANGELOG.md) and is kept in lockstep with this file — see the changelog rule in [CLAUDE.md](./CLAUDE.md).
 
+## [1.8.1] — 2026-12-20
+
+### Fixed
+
+- Recalculate title heights after fonts load, panel widths change or a live update replaces the open task. Wrapped titles stay visible without resizing the window.
+
 ## [1.8.0] — 2026-12-20
 
 ### Added

@@ -3324,6 +3324,7 @@
         tmTask = replacement;
         tmTitleEl.value = replacement.title;
         tmIdEl.textContent = '#' + replacement.id;
+        sizeTitle(tmTitleEl);
         tmCheckboxEl.className = 'checkbox ' + (replacement.checked ? 'checked' : '');
         renderTaskModalBody();
       } else if (openId && !replacement) {
@@ -5339,7 +5340,26 @@
         if (event.key === 'Enter') { event.preventDefault(); input.blur(); }
       });
     }
-    window.addEventListener('resize', () => { if (tmTask) sizeTitle(tmTitleEl); if (msTask) sizeTitle(msTitleEl); });
+    // Font swaps and the width of an ID can change line breaks after the first
+    // measurement. Ignore height-only notifications from sizing the textarea.
+    function resizeOpenTitles() {
+      if (tmTask) sizeTitle(tmTitleEl);
+      if (msTask) sizeTitle(msTitleEl);
+    }
+    window.addEventListener('resize', resizeOpenTitles);
+    document.fonts?.addEventListener('loadingdone', resizeOpenTitles);
+    if (window.ResizeObserver) {
+      const widths = new WeakMap();
+      const observer = new ResizeObserver(entries => {
+        for (const { target, contentRect: { width } } of entries) {
+          if (width === widths.get(target)) continue;
+          widths.set(target, width);
+          if (width) requestAnimationFrame(() => { if (target.clientWidth) sizeTitle(target); });
+        }
+      });
+      observer.observe(tmTitleEl);
+      observer.observe(msTitleEl);
+    }
 
     for (const overlay of [modalOverlay, msModalOverlay]) {
       const dialog = overlay.querySelector('.modal');
