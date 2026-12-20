@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 A plain-English companion lives at [HUMAN_CHANGELOG.md](./HUMAN_CHANGELOG.md) and is kept in lockstep with this file — see the changelog rule in [CLAUDE.md](./CLAUDE.md).
 
+## [1.9.0] — 2026-12-20
+
+### Added
+
+- User-wide setup for Codex and Claude Code installs a removable instruction and a local launcher. It prepares only the active project on first work, including folders outside Git, with a private board by default.
+
+### Improved
+
+- Check the verified release, board runtime, local assets and project skill copies before work. Repair missing or stale files, preserve existing records and use a short status for healthy installs. Linked worktrees continue to share a board.
+
 ## [1.8.1] — 2026-12-20
 
 ### Fixed

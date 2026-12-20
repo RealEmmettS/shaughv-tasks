@@ -1,6 +1,6 @@
 # Set up SHAUGHV Tasks in the open project
 
-Use the repository attached to the chat where the human pasted the setup message. In a terminal there, `git rev-parse --show-toplevel` prints its root. Change to that folder before running the commands below. If several repositories are open and the target is unclear, ask which one to use.
+For project setup, use the folder attached to the chat where the human pasted the setup message. Outside Git, use that project folder directly. In a terminal there, `git rev-parse --show-toplevel` prints its root. Change to that folder before running the commands below. If several repositories are open and the target is unclear, ask which one to use.
 
 ## Set up or resume
 
@@ -8,9 +8,15 @@ Check for an existing board, installed skills and a marketplace plugin first. Ke
 
 - **Working branch.** Use the project commands in the current checkout. Leave changes uncommitted. Git can carry local changes across branch switches. Linked worktrees share a board and setup can write to the primary checkout. For strict isolation, use a separate clone and confirm the target before setup.
 - **Repository.** Use the project commands below. The new board defaults to Git tracking. Explain which files to include when the human shares the setup through Git. Preserve existing tracking and respect requests for a personal board.
-- **Across projects.** Use the chosen tool’s [marketplace plugin](README.md#downloads-and-other-installs) or add `-g` to the skills installer command below for the current user. Locate the installed `tasks-start/assets/setup.mjs` through the host and run it from the target project with the appropriate hook flag. Each project has its own board and hooks. Leave other projects untouched.
+- **Across projects.** Use the chosen tool’s [marketplace plugin](README.md#downloads-and-other-installs) or add `-g` to the skills installer command below for the current user. Enable the user instructions below. If the user also wants this board open, run the installed setup helper here with the requested hook flag. Never scan or set up other projects during installation.
 
 Use Node.js 22.20 or later for npx. Configure only supported project hooks and honor any request to skip them. Never stage, commit, push or switch branches as part of setup.
+
+### Enable automatic setup across projects
+
+For a user-wide install in Codex or Claude Code, locate the installed `tasks-start` skill. Run `node "<tasks-start>/assets/user.mjs" codex` or substitute `claude` for Claude Code. Check the returned host, enabled status and launcher. This adds a short rule to that host’s user instructions. For an account-only request, stop here.
+
+Before working in a trusted project, the agent runs that launcher once per project per session. It checks GitHub, updates stale files, repairs missing ones and quietly creates a private board if needed. It works in ordinary project folders too. Skip read-only questions. Use the one-line result and read only the relevant task. [Details and removal](skills/tasks-start/references/updates.md#user-wide-tracking)
 
 ### Codex
 
