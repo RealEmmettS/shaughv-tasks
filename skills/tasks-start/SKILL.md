@@ -2,7 +2,7 @@
 name: tasks-start
 description: >
   Set up, open, repair, upgrade, or resume a shaughv-tasks board in a project folder.
-  Use for "set up my task board", "use Tasks across projects", "open my board", or tasks-start.
+  Use for "set up my task board", "use Tasks across projects", "open my board", "change my default board view", or tasks-start.
   Creates the local dashboard and shared workplace memory, preserves existing work,
   and resumes from the current task notes. Use tasks-create to add work and
   tasks-update to triage or sync an existing board.
@@ -24,6 +24,10 @@ provided files and return proposed updates. Do not claim to launch or change a l
 Resolve resources relative to this loaded skill. Keep all board-owned data and runtime
 files under `.tasks/`. `.tasks/CLAUDE.md` is the shared workplace-memory filename retained
 for compatibility; it belongs to the task system, not to one model or host.
+
+## Change the default view
+
+For a default-screen request, run `node .tasks/board-server.mjs agent home` in the project to read the setting. Append `overview`, `tasks` or `agents` to change it. Confirm the returned view and stop. This is local to the shared board. Ordinary tab navigation leaves the preference alone.
 
 ## User-wide setup
 

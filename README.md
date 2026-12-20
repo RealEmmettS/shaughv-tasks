@@ -29,7 +29,7 @@ For Codex or Claude Code, paste this into your agent once.
 Install SHAUGHV Tasks for my user account and enable automatic setup in this tool. Follow the user-wide steps at https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md
 ```
 
-This adds a short instruction for future sessions. Before your agent edits a project it checks for updates and repairs the board if needed. New boards stay local. Your other projects are left alone until you work there. Read-only questions skip setup.
+This adds a short instruction and a session hook for the current tool. Existing boards open when a session starts. In Codex, review the hook in `/hooks` if prompted. Before your agent edits a project it checks for updates and repairs the board if needed. New boards stay local. Your other projects are left alone until you work there. Read-only questions skip setup.
 
 If you installed the plugin manually, use the same message to enable this behavior. [How to turn it off](skills/tasks-start/references/updates.md#user-wide-tracking)
 
@@ -39,7 +39,7 @@ If you installed the plugin manually, use the same message to enable this behavi
 
 **Overview** opens first. Review a decision, see what’s blocked, or open a task directly. The branch menu shows local changes. If the GitHub CLI already has access, you’ll also see matching pull requests, workflow results and deployments.
 
-**Tasks** gives you the board and list. **Agents** shows who checked in, their latest update and when the coding tool last saw them. Use **… → Start on** to choose where the board opens next time.
+**Tasks** gives you the board and list. **Agents** shows who checked in, their latest update and when the coding tool last saw them. Choose **Set default** or ask your agent to change the starting view. Your choice opens immediately and is saved for the next session.
 
 For a quick fix, ask your agent to track it on one task. It can post what passed and close the task once verified. For longer jobs, a check-in doubles as a task comment. Two agents can work from linked Git worktrees on one board. If both change the same file, the board flags it and each agent gets a heads-up on its next task command.
 

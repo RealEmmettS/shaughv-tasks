@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 A plain-English companion lives at [HUMAN_CHANGELOG.md](./HUMAN_CHANGELOG.md) and is kept in lockstep with this file — see the changelog rule in [CLAUDE.md](./CLAUDE.md).
 
+## [1.9.1] — 2026-12-20
+
+### Improved
+
+- Open an existing verified board at session start. Reuse connected tabs and suppress duplicate requests from project and user hooks. Account setup installs a removable SessionStart command. Automatic setup opens a newly prepared board unless running in maintenance mode.
+- Save the local starting view from **Set default** or `agent home`. Dismiss the chooser after a successful save and apply the new view. Other connected clients get the update without interrupting an open editor.
+
+### Fixed
+
+- Allow active release downloads to finish over slow connections. Keep a bounded total duration and abort stalled transfers.
+
 ## [1.9.0] — 2026-12-20
 
 ### Added

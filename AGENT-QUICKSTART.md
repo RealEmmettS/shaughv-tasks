@@ -14,7 +14,7 @@ Use Node.js 22.20 or later for npx. Configure only supported project hooks and h
 
 ### Enable automatic setup across projects
 
-For a user-wide install in Codex or Claude Code, locate the installed `tasks-start` skill. Run `node "<tasks-start>/assets/user.mjs" codex` or substitute `claude` for Claude Code. Check the returned host, enabled status and launcher. This adds a short rule to that host’s user instructions. For an account-only request, stop here.
+For a user-wide install in Codex or Claude Code, locate the installed `tasks-start` skill. Run `node "<tasks-start>/assets/user.mjs" codex` or substitute `claude` for Claude Code. Check the returned host, enabled status and launcher. This adds a short rule to that host’s user instructions and a SessionStart hook to open an existing board. Mention `/hooks` review in Codex if needed. Leave the browser alone when the launcher has already opened it. For an account-only request, stop here.
 
 Before working in a trusted project, the agent runs that launcher once per project per session. It checks GitHub, updates stale files, repairs missing ones and quietly creates a private board if needed. It works in ordinary project folders too. Skip read-only questions. Use the one-line result and read only the relevant task. [Details and removal](skills/tasks-start/references/updates.md#user-wide-tracking)
 
@@ -51,7 +51,7 @@ Keep setup local. Never stage, commit, push or change branches to update Tasks.
 1. Check the setup output. `project` must be the selected repository and `board` its `.tasks/` folder. For a linked Git worktree, `sharedFrom` points to the primary checkout that owns the shared board. If `preservedSnapshot` is reported, mention the separate files left in place. Reconcile differences deliberately. Open the verified `url` and give the human the link.
 2. Check `hooks` when you requested them. `configured` means the commands were written and verified in the project settings. In Codex, tell the human to review the project hooks in `/hooks` when `pendingReview` is true. If setup reports `needs-merge`, finish the merge in the indicated project settings and verify the installed commands. The host guide covers inline TOML, existing local settings, and native review. [Hook setup and verification](skills/tasks-start/references/hosts.md#optional-native-hooks)
 3. Follow the effective root instructions. Run `node .tasks/board-server.mjs agent brief`, then `brief ID` for the task you take. Summarize the first useful action. Open the full record, memory or milestones only for missing context.
-4. Overview opens immediately. The developer can change their starting view under **… → Start on**. The server reads Git locally. For a GitHub origin it uses the existing `gh` login without prompts. Check the branch menu for available pull requests, Actions and deployments. Keep unavailable sources optional. Skip installation, credentials and extra setup.
+4. Overview opens immediately. Choose **… → Set default** or run `node .tasks/board-server.mjs agent home tasks` when asked to start on the task board. Use `overview` or `agents` for the other views. Omit the view to read the current setting. The server reads Git locally. For a GitHub origin it uses the existing `gh` login without prompts. Check the branch menu for available pull requests, Actions and deployments. Keep unavailable sources optional. Skip installation, credentials and extra setup.
 
 ## Operate the board
 
