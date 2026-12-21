@@ -41,7 +41,7 @@ If you installed the plugin manually, use the same message to enable this behavi
 
 **Tasks** gives you the board and list. **Agents** shows who checked in, their latest update and when the coding tool last saw them. Choose **Set default** or ask your agent to change the starting view. Your choice opens immediately and is saved for the next session.
 
-For a quick fix, ask your agent to track it on one task. It can post what passed and close the task once verified. For longer jobs, a check-in doubles as a task comment. Two agents can work from linked Git worktrees on one board. If both change the same file, the board flags it and each agent gets a heads-up on its next task command.
+For a quick fix, ask your agent to track it on one task. It can post what passed and close the task once verified. Check-ins and checkouts stay on this device. Use task comments for discoveries, setbacks and what fixed them. Two agents can work from linked Git worktrees on one board. If both change the same file, the board flags it and each agent gets a heads-up on its next task command.
 
 ## Take a task through review
 
@@ -55,7 +55,13 @@ Milestones are optional. Create one under **… → New milestone** when several
 
 ### Where your work lives
 
-Tasks, comments, results, and project notes are Markdown files in your project’s `.tasks/` folder. Run setup in each linked worktree. Edits show up live on the primary checkout’s board. Starting view and session history stay local. To share across computers, commit and sync the files with Git. For a personal board, ask your agent to keep it out of Git during setup.
+One local board serves your project and its linked Git worktrees. The primary checkout holds the Markdown records. Separate clones pick up changes through Git. You can work offline.
+
+**Changing devices?** On a Git-tracked board, ask your agent to commit and push your changes. It should leave unfinished tasks open, record the next step and include related task files. A commit alone stays on that machine. On the next device, ask your agent to pick up that branch. It can fast-forward a clean checkout and read the open work. Private boards stay on one device.
+
+**Finished work** stays in Completed while the page is open. After the records are committed, a fresh page puts those cards away. On a private board, the saved local archive is enough. Choose **… → Archive** to search by title or ID, read the original comments and results, or revisit a task. Reopening and finishing again keeps both snapshots.
+
+Agents write for people in plain English. Technical details stay in the task file for the next agent, outside the visible board. Result notes explain the problem, how the agent investigated, what it decided, what it changed and which checks passed. The archive lives in `.tasks/archive/`. Check-ins, checkouts and view preferences stay local.
 
 ## Install with npx
 

@@ -55,14 +55,36 @@ Keep setup local. Never stage, commit, push or change branches to update Tasks.
 
 ## Operate the board
 
+Give the human the whole story in plain English. Write descriptions, comments, results,
+check-ins and checkouts for someone who may never read the code. Mention a setback and
+how you got past it. A result should cover the problem, what you checked, the fix you
+chose, what you changed and how you confirmed it. A sentence or two can do all five.
+
+> Uploads started over if the connection dropped. I unplugged the network during a large
+> upload and found the app lost its place. I made it save progress after each part. The
+> same file now resumes where it stopped and arrives intact.
+
+Put optional file paths, variable names, commands and test output under `## Evidence`
+with `node .tasks/board-server.mjs agent evidence ID --by NAME --text DETAILS` before
+finishing. It travels with the task and is omitted from the board, editor and archive view.
+Keep the finding and its impact in the visible note. Never store secrets in either place.
+
 Run the client in your own checkout. Reuse a matching task or make one. A routine edit can take two commands, with the work and verification in between. Replace `abc` with the returned ID.
 
 ```sh
 node .tasks/board-server.mjs agent create --title "Fix the settings label" --to Active --by Codex
-node .tasks/board-server.mjs agent finish abc --by Codex --text "Verified the label in both themes."
+node .tasks/board-server.mjs agent finish abc --by Codex --text "The old label made the starting screen hard to find. I checked the menu, renamed it to Set default, and confirmed the choice sticks on phones and computers."
 ```
 
 Use `comment` for useful progress. Use `result` for an outcome that still needs a decision and `move abc --to Review` when the developer should judge it. Close verified work automatically. A saved result stays on an open task if prerequisites, subtasks, required checks or concurrent edits prevent completion. Resolve them and use `complete abc`.
+
+### Continuing on another device
+
+Keep one board per local project. A normal session needs no Git sync. When picking up pushed work on another device, confirm the intended branch and upstream. Before local edits, fast-forward a clean checkout with `git pull --ff-only` if safe. Avoid switching branches, stashing, resetting or disturbing another agent’s checkout. If dirty, diverged, offline or missing an upstream, preserve local work and say what could not be synced. Read `agent brief [ID]` after pulling.
+
+For a requested commit on a tracked board, run `node .tasks/board-server.mjs agent handoff [ID]`. Keep unfinished tasks open with a concise next step. Include related board changes, task details, comments, results, milestones and archive entries with the work. Review the diff, including shared index hunks, and stage specific paths. Leave setup files, private boards, credentials, presence and unrelated edits alone. Push only when authorized. A local commit alone cannot reach another device. [Worktrees and conflicts](skills/tasks-start/references/agents.md#git-handoff)
+
+Finish with a short result that explains the original problem, investigation, chosen solution, changes and verification. For longer notes, substitute `--file PATH` for `--text TEXT`. To find completed work use `agent archive`, `agent archive --search WORDS` or `agent archive ID`.
 
 ### Longer or parallel work
 
@@ -71,7 +93,7 @@ node .tasks/board-server.mjs agent checkin abc --by Codex --text "Checking keybo
 node .tasks/board-server.mjs agent comment abc --by Codex --text "Escape closes the menu. Restoring focus next."
 ```
 
-A check-in is also a task comment. Later comments and results update the same session. Use `checkout abc --by Codex` when leaving the task open. Host events can supply last-seen times automatically. Skip periodic reports. Where the host supplies no session ID, use a distinct stable `--session KEY` on commands from parallel agents. Treat overlap notices as a reason to compare edits and coordinate. They never lock files.
+Check-ins and checkouts are local presence only. Post a separate comment for durable progress, discoveries, setbacks and resolutions. Use `checkout abc --by Codex` when leaving the task open. Host events can supply last-seen times automatically. Skip periodic reports. Where the host supplies no session ID, use a distinct stable `--session KEY` on commands from parallel agents. Treat overlap notices as a reason to compare edits and coordinate. They never lock files.
 
 [Full command reference](skills/tasks-start/references/agents.md)
 

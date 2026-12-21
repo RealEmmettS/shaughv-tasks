@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 A plain-English companion lives at [HUMAN_CHANGELOG.md](./HUMAN_CHANGELOG.md) and is kept in lockstep with this file — see the changelog rule in [CLAUDE.md](./CLAUDE.md).
 
+## [1.10.0] — 2026-12-20
+
+### Added
+
+- Archive each verified completion as a separate Markdown snapshot. Search previous results in Project options → Archive or with `agent archive`. Backfill checked tasks on upgrade.
+- Use `agent handoff [ID]` to identify related Git records, including unfinished work, and `agent evidence` for optional technical notes outside the visible task and archive.
+
+### Improved
+
+- Keep new completions visible in the current tab. Fresh pages hide committed completions while preserving milestone counts and prerequisites. Local boards use saved snapshots.
+- Adapt the workspace to sparse and busy projects. Guide all seven skills, session prompts and handoffs to write plain-English descriptions, updates and verified results.
+
+### Fixed
+
+- Keep check-ins and checkouts separate from comments. Store session data outside Git working files and avoid setup writes over unresolved task conflicts.
+
 ## [1.9.1] — 2026-12-20
 
 ### Improved

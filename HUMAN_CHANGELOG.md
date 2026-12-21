@@ -6,6 +6,22 @@ For the technical version with versions, file paths, and links, see CHANGELOG.md
 
 ---
 
+## Pick up where you left off — December 2026
+
+**Added**
+
+- Find finished tasks in the archive, including comments, results and earlier attempts. Finish the same task twice and you can still read both outcomes.
+- Take unfinished work to your next computer along with your project. Your agent can tell what changed and what remains.
+
+**Improved**
+
+- Completed tasks stay in sight while you work. Once saved with the project, they move out of the way the next time you open the board.
+- Small boards show more of each update. Busy boards keep cards short. Agents explain what happened and how they checked the fix in plain English. They can keep technical notes out of view.
+
+**Fixed**
+
+- Your agent’s check-ins and sign-offs stay on your computer. Only the comments you mean to keep travel with the task.
+
 ## Open the board with your agent — December 2026
 
 **Improved**
