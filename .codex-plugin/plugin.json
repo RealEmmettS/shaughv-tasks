@@ -1,6 +1,6 @@
 {
   "name": "shaughv-tasks",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "description": "A shared local board for developers and coding agents. Track tasks, reviews, check-ins and project health across Git worktrees. Seven portable skills support Codex, Claude Code and ChatGPT handoffs.",
   "author": {
     "name": "Emmett Shaughnessy",
