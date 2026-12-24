@@ -6,6 +6,17 @@ For the technical version with versions, file paths, and links, see CHANGELOG.md
 
 ---
 
+## Open the board when you want it — December 2026
+
+**Improved**
+
+- New sessions start quietly. Agents can keep tasks up to date and read each other’s check-ins while your browser stays closed.
+- Ask “Open my task board” to see it right away. That opens it once.
+
+**Added**
+
+- Want the board to open whenever you start work on one project? Ask your agent to turn that on. You can switch it off anytime. Your choice stays on this computer and leaves other projects alone.
+
 ## Pick up where you left off — December 2026
 
 **Added**

@@ -19,7 +19,15 @@ Set up supported project hooks, open the board, and send me the link and what ne
 
 Tell your agent if you want to try it on a working branch, share it through the repository, or make the skills available across projects for your user account. Linked worktrees share one board. Each project keeps its own tasks and hooks.
 
-Open the link your agent gives you. In Codex, use `/hooks` to review and trust the project hooks. These let your coding tool pick up the board when a session starts. Next time, just ask **“Open my task board.”**
+The setup message asks your agent to open the board once. In Codex, review and trust the project hooks in `/hooks`. Your agents can track tasks, check in and read each other’s updates with the browser closed.
+
+**Automatic opening is off by default.** You can change it anytime. Try asking your agent one of these things.
+
+- **“Open my task board.”** Opens this project’s board now, even offline. Your preference stays the same.
+- **“Open the board when I start work in this repo.”** Turns automatic opening on for this project on this computer.
+- **“Stop opening the board automatically.”** Turns it off again. Task tracking continues.
+
+Linked worktrees share the choice. Other repos, devices and teammates keep their own settings.
 
 ## Use Tasks across projects
 
@@ -29,7 +37,7 @@ For Codex or Claude Code, paste this into your agent once.
 Install SHAUGHV Tasks for my user account and enable automatic setup in this tool. Follow the user-wide steps at https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md
 ```
 
-This adds a short instruction and a session hook for the current tool. Existing boards open when a session starts. In Codex, review the hook in `/hooks` if prompted. Before your agent edits a project it checks for updates and repairs the board if needed. New boards stay local. Your other projects are left alone until you work there. Read-only questions skip setup.
+This adds a short instruction for the current tool. Repeating account setup after updating removes the old automatic browser hook. Before your agent edits a project it checks for updates and repairs the board if needed. New boards stay local. Your other projects are left alone until you work there. Read-only questions skip setup.
 
 If you installed the plugin manually, use the same message to enable this behavior. [How to turn it off](skills/tasks-start/references/updates.md#user-wide-tracking)
 
@@ -135,7 +143,7 @@ Open your project chat and ask “Use the installed SHAUGHV Tasks plugin to open
 
 ## Updates
 
-Ask your agent **“Open my task board.”** Each start checks the latest stable GitHub release. If an update is available, Tasks verifies the download, installs the skills in this project, and opens the upgraded board. No GitHub account is needed. Your agent can also run `node .tasks/setup.mjs` from the project folder.
+Ask your agent **“Update SHAUGHV Tasks in this project.”** Setup checks the latest stable GitHub release, verifies the download and installs the skills locally. Opening an existing board skips that check. No GitHub account is needed. Your agent can also run `node .tasks/setup.mjs` from the project folder.
 
 When GitHub is unavailable, Tasks uses the installed copy. The board includes its fonts, icons, controls and artwork for offline use. Add `--offline` to skip the release check. Updates stay local to the project. Your task records and host installation stay in place.
 

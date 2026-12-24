@@ -543,7 +543,7 @@ async function serve({ open = false, port: requested } = {}) {
         // Identity, not just liveness: multiple boards can share one machine, and a port can be
         // inherited by another repo's board. Clients must match `root` before trusting this server.
         return send(res, 200, 'application/json', JSON.stringify({
-          ok: PING_TOKEN, ...identity, pid: process.pid, port, home: activity.home, viewers: sseClients.size,
+          ok: PING_TOKEN, ...identity, pid: process.pid, port, home: activity.home, autoOpen: activity.autoOpen, viewers: sseClients.size,
         }));
       }
 
@@ -1024,7 +1024,7 @@ async function ensure({ open = false } = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Project hooks, user hooks and first-work checks can arrive together. Let one
+// Project hooks and first-work checks can arrive together. Let one
 // caller open the browser and reuse connected dashboards across linked worktrees.
 async function sessionBoard() {
   const dir = path.join(TASKS_DIR, SECURE_DIR_NAME);
@@ -1051,7 +1051,12 @@ async function sessionBoard() {
     const ping = await fetch(new URL('/api/ping', url), { redirect: 'error', signal: AbortSignal.timeout(1500) });
     const info = await ping.json();
     if (info.boardId !== boardIdentity().boardId) throw Error('Board identity mismatch');
-    if (!info.viewers && process.env.SHAUGHV_TASKS_NO_OPEN !== '1') openInBrowser(url);
+    if (owner && info.autoOpen === true && !info.viewers && process.env.SHAUGHV_TASKS_NO_OPEN !== '1') {
+      openInBrowser(url);
+    } else if (owner) {
+      // A quiet start must not suppress the next opted-in launch.
+      fs.rmSync(lock, { force: true });
+    }
     return url;
   } catch (error) {
     if (owner) fs.rmSync(lock, { force: true });
@@ -1068,7 +1073,7 @@ async function sessionBoard() {
 function reminderFor(event, hookInput, url) {
   switch (event) {
     case 'SessionStart':
-      return { key: 'session', text: `[task board] ${url} · node .tasks/board-server.mjs agent brief [ID]. Plain English throughout. Put jargon in evidence. Local checkin/checkout, durable comment. Finish with the problem, investigation, solution, changes and checks. Before a requested commit, use handoff [ID] and include relevant tracked records, even for partial work.` };
+      return { key: 'session', text: `[task board] ${url} · Work in the background. Open only on request with node .tasks/board-server.mjs ensure --open. Use node .tasks/board-server.mjs agent brief [ID] or agent checkins [ID]. Plain English throughout. Put jargon in evidence. Local checkin/checkout, durable comment. Finish with the problem, investigation, solution, changes and checks. Before a requested commit, use handoff [ID] and include relevant tracked records, even for partial work.` };
     case 'PostToolUse': {
       const cmd = (hookInput?.tool_input?.command || '').toString();
       if (/\bgit\s+push\b/.test(cmd)) return { key: 'push', text: `[task board] Update the task if the push changed its outcome.` };
