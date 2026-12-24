@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 A plain-English companion lives at [HUMAN_CHANGELOG.md](./HUMAN_CHANGELOG.md) and is kept in lockstep with this file — see the changelog rule in [CLAUDE.md](./CLAUDE.md).
 
+## [1.11.0] — 2026-12-24
+
+### Added
+
+- `agent auto-open [on|off]` reads or changes the local startup preference for one project and its linked worktrees. Fresh and upgraded boards default to off.
+- `agent checkins [ID]` shows the latest local reports from checked-in agents without opening the dashboard.
+
+### Improved
+
+- Open an existing board on request with `ensure --open`, bypassing setup and release checks. A one-time open leaves the saved preference unchanged.
+- Preserve project reminders, presence, overlap notices, task operations and offline access with the browser closed.
+
+### Removed
+
+- Account setup removes the previous user-level SessionStart opener. Project hooks and the first-work launcher honor the local preference.
+
 ## [1.10.0] — 2026-12-20
 
 ### Added

@@ -9,7 +9,10 @@ Use the repository open in the human's chat as the target. Follow the
 [agent quickstart](https://github.com/RealEmmettS/shaughv-tasks/blob/main/AGENT-QUICKSTART.md)
 to reuse an existing install or choose a branch, repository or user-wide install. For account-wide setup, run the installed `tasks-start/assets/user.mjs` with `codex` or `claude` once. Do not scan projects. For an account-only request, stop there. The README's project setup message requests hooks for the current tool.
 Run the helper with `--hooks codex` or `--hooks claude` as appropriate, check the returned
-project and hook status, open its verified board URL, and report what needs attention.
+project and hook status, and report what needs attention. Only open the browser on request.
+For an existing board, use `node .tasks/board-server.mjs ensure --open` to open it once.
+Use `node .tasks/board-server.mjs agent auto-open on|off` for an explicit change to this
+project’s local startup preference. It starts off.
 [Agent operations](skills/tasks-start/references/agents.md) covers the shared board and task records.
 
 ## What this repo is

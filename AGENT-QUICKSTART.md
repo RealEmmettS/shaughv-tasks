@@ -2,6 +2,16 @@
 
 For project setup, use the folder attached to the chat where the human pasted the setup message. Outside Git, use that project folder directly. In a terminal there, `git rev-parse --show-toplevel` prints its root. Change to that folder before running the commands below. If several repositories are open and the target is unclear, ask which one to use.
 
+## Open or change a board preference
+
+Keep task work in the background. For an existing board, run the matching command from its project and stop. Skip installation, release checks and hook prompts for these requests.
+
+- “Open my task board” or “Show me the board” → `node .tasks/board-server.mjs ensure --open`. Give the user the returned URL. The command requests one browser tab, so avoid opening it again. For a link only, omit `--open`.
+- “Open the board when I start work here” → `node .tasks/board-server.mjs agent auto-open on`. Use `off` to stop. Omit the value to check the current setting. Confirm `autoOpen`. The default is off, including after upgrading an older board. This choice stays local to the project and its linked worktrees. Changing it leaves the board closed.
+- “Who’s checked in?” → `node .tasks/board-server.mjs agent checkins`. Append a task ID to narrow the result.
+
+For a missing board or an older client that lacks the requested command, use setup below and retry. Never open a tab just to check a setting.
+
 ## Set up or resume
 
 Check for an existing board, installed skills and a marketplace plugin first. Keep the human’s chosen scope and reuse a compatible install. For a new install, recommend the narrowest scope that fits the request. If the choice is unclear, ask once whether they want to try it on this branch, share it through this repo, or use it across projects.
@@ -14,7 +24,7 @@ Use Node.js 22.20 or later for npx. Configure only supported project hooks and h
 
 ### Enable automatic setup across projects
 
-For a user-wide install in Codex or Claude Code, locate the installed `tasks-start` skill. Run `node "<tasks-start>/assets/user.mjs" codex` or substitute `claude` for Claude Code. Check the returned host, enabled status and launcher. This adds a short rule to that host’s user instructions and a SessionStart hook to open an existing board. Mention `/hooks` review in Codex if needed. Leave the browser alone when the launcher has already opened it. For an account-only request, stop here.
+For a user-wide install in Codex or Claude Code, locate the installed `tasks-start` skill. Run `node "<tasks-start>/assets/user.mjs" codex` or substitute `claude` for Claude Code. Check the returned host, enabled status and launcher. This adds a short rule to the host’s instructions and removes the previous account opener. The launcher honors each project’s local preference when work begins. For an account-only request, stop here.
 
 Before working in a trusted project, the agent runs that launcher once per project per session. It checks GitHub, updates stale files, repairs missing ones and quietly creates a private board if needed. It works in ordinary project folders too. Skip read-only questions. Use the one-line result and read only the relevant task. [Details and removal](skills/tasks-start/references/updates.md#user-wide-tracking)
 
@@ -48,7 +58,7 @@ Keep setup local. Never stage, commit, push or change branches to update Tasks.
 
 ### Open the board and pick up work
 
-1. Check the setup output. `project` must be the selected repository and `board` its `.tasks/` folder. For a linked Git worktree, `sharedFrom` points to the primary checkout that owns the shared board. If `preservedSnapshot` is reported, mention the separate files left in place. Reconcile differences deliberately. Open the verified `url` and give the human the link.
+1. Check the setup output. `project` must be the selected repository and `board` its `.tasks/` folder. For a linked Git worktree, `sharedFrom` points to the primary checkout that owns the shared board. If `preservedSnapshot` is reported, mention the separate files left in place. Reconcile differences deliberately. Open the verified `url` only if the human asked, including in the README setup message. Give them the link when requested.
 2. Check `hooks` when you requested them. `configured` means the commands were written and verified in the project settings. In Codex, tell the human to review the project hooks in `/hooks` when `pendingReview` is true. If setup reports `needs-merge`, finish the merge in the indicated project settings and verify the installed commands. The host guide covers inline TOML, existing local settings, and native review. [Hook setup and verification](skills/tasks-start/references/hosts.md#optional-native-hooks)
 3. Follow the effective root instructions. Run `node .tasks/board-server.mjs agent brief`, then `brief ID` for the task you take. Summarize the first useful action. Open the full record, memory or milestones only for missing context.
 4. Overview opens immediately. Choose **… → Set default** or run `node .tasks/board-server.mjs agent home tasks` when asked to start on the task board. Use `overview` or `agents` for the other views. Omit the view to read the current setting. The server reads Git locally. For a GitHub origin it uses the existing `gh` login without prompts. Check the branch menu for available pull requests, Actions and deployments. Keep unavailable sources optional. Skip installation, credentials and extra setup.
@@ -93,7 +103,7 @@ node .tasks/board-server.mjs agent checkin abc --by Codex --text "Checking keybo
 node .tasks/board-server.mjs agent comment abc --by Codex --text "Escape closes the menu. Restoring focus next."
 ```
 
-Check-ins and checkouts are local presence only. Post a separate comment for durable progress, discoveries, setbacks and resolutions. Use `checkout abc --by Codex` when leaving the task open. Host events can supply last-seen times automatically. Skip periodic reports. Where the host supplies no session ID, use a distinct stable `--session KEY` on commands from parallel agents. Treat overlap notices as a reason to compare edits and coordinate. They never lock files.
+Check-ins and checkouts are local presence only. Post a separate comment for durable progress, discoveries, setbacks and resolutions. Read other agents’ latest local updates with `checkins [ID]`. Use `checkout abc --by Codex` when leaving the task open. Host events can supply last-seen times automatically. Skip periodic reports. Where the host supplies no session ID, use a distinct stable `--session KEY` on commands from parallel agents. Treat overlap notices as a reason to compare edits and coordinate. They never lock files.
 
 [Full command reference](skills/tasks-start/references/agents.md)
 
