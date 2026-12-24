@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 A plain-English companion lives at [HUMAN_CHANGELOG.md](./HUMAN_CHANGELOG.md) and is kept in lockstep with this file — see the changelog rule in [CLAUDE.md](./CLAUDE.md).
 
+## [1.11.1] — 2026-12-24
+
+### Fixed
+
+- Bind each board directly to an available port when several projects start together. Coordinate simultaneous agent requests so one shared board starts a single server.
+
 ## [1.11.0] — 2026-12-24
 
 ### Added
