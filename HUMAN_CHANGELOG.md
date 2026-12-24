@@ -6,6 +6,12 @@ For the technical version with versions, file paths, and links, see CHANGELOG.md
 
 ---
 
+## Start work in several projects together — December 2026
+
+**Fixed**
+
+- Agents starting work at the same time could get stuck waiting for a board. Each project now finds a free address, and teammates working on the same project connect to one board.
+
 ## Open the board when you want it — December 2026
 
 **Improved**
